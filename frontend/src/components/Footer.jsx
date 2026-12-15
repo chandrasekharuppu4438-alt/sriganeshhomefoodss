@@ -65,6 +65,16 @@ export default function Footer() {
             <h4 className="font-display text-white text-base font-bold mb-4">Customer Care</h4>
             <ul className="space-y-2.5 text-sm">
               <li>
+                <Link to="/combos" className="hover:text-turmeric transition-colors">
+                  Festive Gift Combos (12%–15% OFF)
+                </Link>
+              </li>
+              <li>
+                <Link to="/nri-packing" className="hover:text-turmeric transition-colors">
+                  NRI / International Flight Packing
+                </Link>
+              </li>
+              <li>
                 <Link to="/track" className="hover:text-turmeric transition-colors">
                   Track Your Order
                 </Link>

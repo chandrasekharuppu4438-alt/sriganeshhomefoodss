@@ -135,9 +135,9 @@ const SQL_CMD_REGEX = /(\bunion\s+all\s+select\b|\bunion\s+select\b|\bdrop\s+tab
 function inspectValue(val, keyName = '', depth = 0) {
   if (depth > 8 || val === null || val === undefined) return null;
 
-  // Skip validated base64 image payloads (receipt screenshots & admin product photos)
+  // Skip validated base64 image payloads (receipt screenshots, admin product photos & customer review photos)
   if (
-    (keyName === 'imageData' || keyName === 'image') &&
+    (keyName === 'imageData' || keyName === 'image' || keyName === 'photoUrl') &&
     typeof val === 'string' &&
     val.startsWith('data:image/')
   ) {

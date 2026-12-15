@@ -11,10 +11,12 @@ import {
   LogOut,
   Gift,
   Languages,
+  Plane,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import InstallAppButton from './InstallAppButton';
 
 export default function Navbar() {
   const { itemCount, pendingOrder, setDrawerOpen } = useCart();
@@ -96,11 +98,12 @@ export default function Navbar() {
                 <Gift className="w-3.5 h-3.5 text-turmeric" />
                 {t('navCombos')}
               </NavLink>
-              <NavLink to="/shop?category=veg-pickles" className="text-sm font-medium text-espresso/85 hover:text-chilli transition-colors">
-                {t('navVeg')}
-              </NavLink>
-              <NavLink to="/shop?category=nonveg-pickles" className="text-sm font-medium text-espresso/85 hover:text-chilli transition-colors">
-                {t('navNonVeg')}
+              <NavLink
+                to="/nri-packing"
+                className="inline-flex items-center gap-1 text-sm font-medium text-espresso/85 hover:text-chilli transition-colors"
+              >
+                <Plane className="w-3.5 h-3.5 text-chilli" />
+                NRI Packing
               </NavLink>
               <NavLink to="/track" className={navCls}>
                 {t('navTrack')}
@@ -119,6 +122,9 @@ export default function Navbar() {
                   className="pl-9 pr-3 py-1.5 w-44 xl:w-56 rounded-full bg-white border border-chilli/15 text-sm placeholder:text-cocoa/60 focus:outline-none focus:ring-2 focus:ring-turmeric"
                 />
               </form>
+
+              {/* Install PWA Mobile App Button (auto-shown when installable) */}
+              <InstallAppButton />
 
               {/* Telugu / English Toggle */}
               <button
@@ -212,8 +218,11 @@ export default function Navbar() {
               <Link to="/shop" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10">
                 {t('navShop')}
               </Link>
-              <Link to="/combos" onClick={() => setMobileOpen(false)} className="col-span-2 px-3 py-2 rounded-xl bg-turmeric-soft/60 border border-turmeric text-espresso font-semibold flex items-center gap-1.5">
-                <Gift className="w-4 h-4 text-chilli" /> {t('navCombos')} (12%–15% OFF)
+              <Link to="/combos" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-turmeric-soft/60 border border-turmeric text-espresso font-semibold flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-chilli" /> {t('navCombos')}
+              </Link>
+              <Link to="/nri-packing" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10 flex items-center gap-1.5">
+                <Plane className="w-4 h-4 text-chilli" /> NRI Packing
               </Link>
               <Link to="/track" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10 flex items-center gap-1.5">
                 <Truck className="w-4 h-4 text-chilli" /> Track Order

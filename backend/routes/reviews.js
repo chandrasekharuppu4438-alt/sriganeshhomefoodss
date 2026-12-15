@@ -31,10 +31,14 @@ router.post('/:productSlug', optionalAuth, async (req, res, next) => {
     if (!product) {
       return res.status(404).json({ message: 'Product not found.' });
     }
-    const { authorName, city, rating, title, comment } = req.body;
+    const { authorName, city, rating, title, comment, photoUrl } = req.body;
     const name = (authorName || req.user?.name || '').trim();
     if (!name || !title || !comment) {
       return res.status(400).json({ message: 'Name, review headline and comment are required.' });
+    }
+    let safePhoto = '';
+    if (typeof photoUrl === 'string' && photoUrl.startsWith('data:image/') && photoUrl.length < 2_000_000) {
+      safePhoto = photoUrl;
     }
     const numericRating = Math.max(1, Math.min(5, Number(rating) || 5));
     const review = await store.addReview({
@@ -45,6 +49,7 @@ router.post('/:productSlug', optionalAuth, async (req, res, next) => {
       rating: numericRating,
       title: title.trim(),
       comment: comment.trim(),
+      photoUrl: safePhoto,
       verifiedPurchase: Boolean(req.user),
     });
     res.status(201).json({ review });

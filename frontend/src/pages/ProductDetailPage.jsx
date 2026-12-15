@@ -12,6 +12,9 @@ import {
   Send,
   Truck,
   MapPin,
+  Camera,
+  Sparkles,
+  Plus,
 } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import { useCart } from '../context/CartContext';
@@ -32,6 +35,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [related, setRelated] = useState([]);
+  const [bundlePeers, setBundlePeers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -44,6 +48,7 @@ export default function ProductDetailPage() {
     rating: 5,
     title: '',
     comment: '',
+    photoUrl: '',
   });
   const [submittingReview, setSubmittingReview] = useState(false);
 
@@ -98,6 +103,15 @@ export default function ProductDetailPage() {
         setProduct(res.product);
         setReviews(res.reviews || []);
         setRelated(res.related || []);
+        // Fetch 2 complementary bestsellers from other categories for "Frequently Bought Together"
+        StoreAPI.getProducts({ bestseller: 'true' })
+          .then((bRes) => {
+            const others = (bRes.products || [])
+              .filter((p) => p.slug !== res.product.slug && p.category !== res.product.category)
+              .slice(0, 2);
+            setBundlePeers(others);
+          })
+          .catch(() => {});
       })
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
@@ -138,19 +152,45 @@ export default function ProductDetailPage() {
     navigate('/checkout');
   };
 
+  const handleReviewPhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 700 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        setRevForm((prev) => ({ ...prev, photoUrl: canvas.toDataURL('image/jpeg', 0.8) }));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     setSubmittingReview(true);
     try {
       const res = await StoreAPI.addReview(product.slug, revForm);
       setReviews((prev) => [res.review, ...prev]);
-      setRevForm({ authorName: user?.name || '', city: '', rating: 5, title: '', comment: '' });
+      setRevForm({ authorName: user?.name || '', city: '', rating: 5, title: '', comment: '', photoUrl: '' });
       pushToast('Thank you! Your review is now live.');
     } catch (err) {
       pushToast(err.response?.data?.message || 'Could not post review.', 'error');
     } finally {
       setSubmittingReview(false);
     }
+  };
+
+  const handleAddFrequentlyBought = () => {
+    addItem(product, 0, 1);
+    bundlePeers.forEach((peer) => addItem(peer, 0, 1));
+    pushToast('Added all 3 paired items to your basket! 🌶️');
+    setDrawerOpen(true);
   };
 
   return (
@@ -358,6 +398,49 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
+      {/* Frequently Bought Together Upsell */}
+      {bundlePeers.length > 0 && (
+        <section className="mt-14 bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-chilli/15">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-chilli">
+                <Sparkles className="w-3.5 h-3.5 text-turmeric" /> Pairs Best Together
+              </span>
+              <h2 className="font-display text-2xl font-bold text-espresso">Frequently Bought Together</h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddFrequentlyBought}
+              className="px-6 py-3 rounded-full bg-chilli hover:bg-chilli-light text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              Add All {1 + bundlePeers.length} (250g) ·{' '}
+              {rupee(
+                (product.variants?.[0]?.price || 0) +
+                  bundlePeers.reduce((s, p) => s + (p.variants?.[0]?.price || 0), 0)
+              )}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            {[product, ...bundlePeers].map((item, idx) => (
+              <React.Fragment key={item.slug}>
+                {idx > 0 && <Plus className="w-5 h-5 text-cocoa hidden sm:block" />}
+                <Link
+                  to={`/product/${item.slug}`}
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-cream/60 border border-chilli/10 hover:border-chilli/35 transition-colors flex-1 min-w-[200px]"
+                >
+                  <img src={item.image} alt={item.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-sm text-espresso truncate">{item.name}</div>
+                    <div className="text-xs text-cocoa">250 g · <strong className="text-chilli">{rupee(item.variants?.[0]?.price)}</strong></div>
+                  </div>
+                </Link>
+              </React.Fragment>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Reviews Section */}
       <section className="mt-16 pt-12 border-t border-chilli/15 grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-7 space-y-4">
@@ -381,6 +464,13 @@ export default function ProductDetailPage() {
                 </div>
                 <h4 className="font-display font-bold text-espresso">{rev.title}</h4>
                 <p className="text-sm text-cocoa leading-relaxed">{rev.comment}</p>
+                {rev.photoUrl && (
+                  <img
+                    src={rev.photoUrl}
+                    alt={`Customer photo of ${product.name}`}
+                    className="w-28 h-28 rounded-2xl object-cover border border-chilli/15 mt-2"
+                  />
+                )}
                 <div className="flex items-center gap-2 text-xs text-cocoa pt-1">
                   <strong className="text-espresso">{rev.authorName}</strong> · {rev.city}
                   {rev.verifiedPurchase && (
@@ -459,6 +549,17 @@ export default function ProductDetailPage() {
                 placeholder="Share how you enjoyed it..."
                 className="w-full px-3 py-2 rounded-xl bg-cream/60 border border-chilli/15 text-sm"
               />
+            </div>
+
+            <div>
+              <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cream border border-chilli/20 text-xs font-semibold text-espresso hover:border-chilli">
+                <Camera className="w-4 h-4 text-chilli" />
+                <span>{revForm.photoUrl ? 'Change Jar Photo ✓' : 'Add Photo of Your Jar (optional)'}</span>
+                <input type="file" accept="image/*" onChange={handleReviewPhotoChange} className="hidden" />
+              </label>
+              {revForm.photoUrl && (
+                <img src={revForm.photoUrl} alt="Review preview" className="w-20 h-20 rounded-xl object-cover mt-2 border border-chilli/15" />
+              )}
             </div>
 
             <button

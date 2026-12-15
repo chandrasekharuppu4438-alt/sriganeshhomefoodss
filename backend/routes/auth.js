@@ -307,6 +307,16 @@ router.get('/me', protect, async (req, res) => {
   res.json({ user: req.user });
 });
 
+// GET /api/auth/loyalty -> Taste Points & Referral Code
+router.get('/loyalty', protect, async (req, res, next) => {
+  try {
+    const loyalty = await store.getUserLoyaltySummary(req.user);
+    res.json({ loyalty });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // PUT /api/auth/profile
 router.put('/profile', protect, async (req, res, next) => {
   try {

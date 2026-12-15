@@ -194,6 +194,37 @@ export default function CheckoutPage() {
           {/* Customer Details */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-chilli/10 space-y-4">
             <h2 className="font-display text-xl font-bold text-espresso">1. Delivery Details</h2>
+
+            {/* 1-Click Saved Address Selector */}
+            {user?.addresses?.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-cocoa">
+                  Saved Addresses (Tap to Auto-Fill)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {user.addresses.map((addr, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() =>
+                        setCustomer({
+                          name: addr.fullName || user.name || '',
+                          email: user.email || '',
+                          phone: addr.phone || user.phone || '',
+                          address: addr.street || '',
+                          city: addr.city || '',
+                          state: addr.state || 'Andhra Pradesh',
+                          pincode: addr.pincode || '',
+                        })
+                      }
+                      className="px-3.5 py-1.5 rounded-full bg-turmeric-soft/70 hover:bg-turmeric text-espresso text-xs font-bold border border-turmeric/50 transition-colors"
+                    >
+                      📍 {addr.label} ({addr.city})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold mb-1">Full Name *</label>

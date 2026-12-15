@@ -20,6 +20,7 @@ import {
   Upload,
   Tag,
   Power,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -121,6 +122,16 @@ export default function KitchenConsolePage() {
   const [products, setProducts] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [inquiries, setInquiries] = useState([]);
+  const [bannerForm, setBannerForm] = useState({
+    active: true,
+    badge: 'Festive Fresh Batch',
+    title: '',
+    couponCode: 'WELCOME10',
+    ctaLabel: 'Build Gift Combo',
+    ctaLink: '/combos',
+    endsAt: '',
+  });
+  const [savingBanner, setSavingBanner] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [customOrderIds, setCustomOrderIds] = useState({});
@@ -158,18 +169,25 @@ export default function KitchenConsolePage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [st, ord, prod, cpn, inq] = await Promise.all([
+      const [st, ord, prod, cpn, inq, ban] = await Promise.all([
         StoreAPI.getKitchenStats(),
         StoreAPI.getAllOrders(),
         StoreAPI.getProducts({ includeInactive: true }),
         StoreAPI.getAllCoupons(),
         StoreAPI.getInquiries(),
+        StoreAPI.getFestivalBanner(),
       ]);
       setStats(st);
       setOrders(ord.orders || []);
       setProducts(prod.products || []);
       setCoupons(cpn.coupons || []);
       setInquiries(inq.inquiries || []);
+      if (ban?.banner) {
+        setBannerForm({
+          ...ban.banner,
+          endsAt: ban.banner.endsAt ? new Date(ban.banner.endsAt).toISOString().slice(0, 16) : '',
+        });
+      }
     } catch (err) {
       pushToast(err.response?.data?.message || 'Unable to load kitchen console data.', 'error');
     } finally {
@@ -346,6 +364,23 @@ export default function KitchenConsolePage() {
     }
   };
 
+  const handleSaveBanner = async (e) => {
+    e.preventDefault();
+    setSavingBanner(true);
+    try {
+      const payload = {
+        ...bannerForm,
+        endsAt: bannerForm.endsAt ? new Date(bannerForm.endsAt).toISOString() : '',
+      };
+      const res = await StoreAPI.updateFestivalBanner(payload);
+      pushToast(res.message || 'Festival banner updated live!');
+    } catch {
+      pushToast('Could not save festival banner.', 'error');
+    } finally {
+      setSavingBanner(false);
+    }
+  };
+
   if (authLoading) return <div className="py-24 text-center text-cocoa">Loading...</div>;
 
   if (!isOwner) {
@@ -461,6 +496,7 @@ export default function KitchenConsolePage() {
           { id: 'orders', label: `Orders & Receipts (${orders.length})` },
           { id: 'products', label: `Menu Products (${products.length})` },
           { id: 'coupons', label: `Coupon Manager (${coupons.length})` },
+          { id: 'banner', label: 'Festival Sale Banner' },
           { id: 'inquiries', label: `Bulk Inquiries (${inquiries.length})` },
         ].map((t) => (
           <button
@@ -870,6 +906,94 @@ export default function KitchenConsolePage() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* FESTIVAL BANNER EDITOR TAB */}
+      {tab === 'banner' && (
+        <form onSubmit={handleSaveBanner} className="max-w-2xl bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-chilli/15 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-2xl font-bold text-espresso flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-turmeric" /> Live Festival Sale &amp; Countdown Banner
+            </h3>
+            <label className="inline-flex items-center gap-2 text-sm font-bold text-espresso cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bannerForm.active}
+                onChange={(e) => setBannerForm({ ...bannerForm, active: e.target.checked })}
+                className="w-4 h-4 accent-chilli"
+              />
+              {bannerForm.active ? 'Banner Live' : 'Banner Hidden'}
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Badge Label</label>
+              <input
+                value={bannerForm.badge}
+                onChange={(e) => setBannerForm({ ...bannerForm, badge: e.target.value })}
+                placeholder="e.g. Sankranti Special"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Promo Code Shown</label>
+              <input
+                value={bannerForm.couponCode}
+                onChange={(e) => setBannerForm({ ...bannerForm, couponCode: e.target.value.toUpperCase() })}
+                placeholder="e.g. SANKRANTI20"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm font-mono uppercase"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Sale Headline *</label>
+            <input
+              required
+              value={bannerForm.title}
+              onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })}
+              placeholder="e.g. Fresh Summer Mango Avakaya Batch — 15% OFF!"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Button Text</label>
+              <input
+                value={bannerForm.ctaLabel}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Button Link</label>
+              <select
+                value={bannerForm.ctaLink}
+                onChange={(e) => setBannerForm({ ...bannerForm, ctaLink: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              >
+                <option value="/combos">Gift Combos (/combos)</option>
+                <option value="/shop">Full Menu (/shop)</option>
+                <option value="/nri-packing">NRI Packing (/nri-packing)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Countdown Ends At</label>
+              <input
+                type="datetime-local"
+                value={bannerForm.endsAt}
+                onChange={(e) => setBannerForm({ ...bannerForm, endsAt: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={savingBanner}
+            className="px-6 py-3 rounded-full bg-chilli hover:bg-chilli-light text-white font-bold text-sm"
+          >
+            {savingBanner ? 'Publishing...' : 'Save & Publish Live Banner'}
+          </button>
+        </form>
       )}
 
       {/* INQUIRIES TAB */}

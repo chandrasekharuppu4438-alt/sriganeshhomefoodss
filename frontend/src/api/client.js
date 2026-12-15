@@ -39,6 +39,7 @@ export const StoreAPI = {
   resetPassword: (token, payload) =>
     api.post(`/auth/reset-password/${encodeURIComponent(token)}`, payload).then((r) => r.data),
   me: () => api.get('/auth/me').then((r) => r.data),
+  getLoyalty: () => api.get('/auth/loyalty').then((r) => r.data),
   updateProfile: (payload) => api.put('/auth/profile', payload).then((r) => r.data),
   toggleWishlist: (slug) => api.post(`/auth/wishlist/${slug}`).then((r) => r.data),
 
@@ -70,6 +71,8 @@ export const StoreAPI = {
   createInquiry: (payload) => api.post('/inquiries', payload).then((r) => r.data),
   getInquiries: () => api.get('/inquiries').then((r) => r.data),
   updateInquiry: (id, status) => api.patch(`/inquiries/${id}`, { status }).then((r) => r.data),
+  getFestivalBanner: () => api.get('/settings/banner').then((r) => r.data),
+  updateFestivalBanner: (payload) => api.put('/settings/banner', payload).then((r) => r.data),
   getKitchenStats: () => api.get('/admin/stats').then((r) => r.data),
   downloadUsersExcel: async () => {
     const res = await api.get('/admin/export/users', { responseType: 'blob' });

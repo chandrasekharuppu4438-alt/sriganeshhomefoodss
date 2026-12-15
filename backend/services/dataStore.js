@@ -9,6 +9,7 @@ const Order = require('../models/Order');
 const Review = require('../models/Review');
 const Coupon = require('../models/Coupon');
 const Inquiry = require('../models/Inquiry');
+const Setting = require('../models/Setting');
 const { getDbMode } = require('../config/db');
 const { syncUsersToExcel } = require('./excelUserStore');
 const {
@@ -847,6 +848,88 @@ async function updateInquiryStatus(id, status) {
   return s.inquiries[idx];
 }
 
+const DEFAULT_FESTIVAL_BANNER = {
+  active: true,
+  badge: 'Festive Fresh Batch',
+  title: 'Andhra Pickle & Sankranti Hamper Sale — Up to 15% OFF!',
+  subtitle: 'Use code WELCOME10 or build a 3/4-jar Gift Combo · Free Pan-India Courier ₹999+',
+  couponCode: 'WELCOME10',
+  ctaLabel: 'Build Gift Combo',
+  ctaLink: '/combos',
+  endsAt: new Date(Date.now() + 86400000 * 5).toISOString(),
+};
+
+// ---------- Festival Banner Settings ----------
+async function getFestivalBanner() {
+  if (getDbMode() === 'mongodb') {
+    const doc = await Setting.findOne({ key: 'festivalBanner' }).lean();
+    return doc?.value || DEFAULT_FESTIVAL_BANNER;
+  }
+  const s = loadLocalStore();
+  return s.festivalBanner || DEFAULT_FESTIVAL_BANNER;
+}
+
+async function updateFestivalBanner(updates) {
+  const current = await getFestivalBanner();
+  const next = {
+    ...current,
+    ...updates,
+    active: Boolean(updates.active),
+  };
+  if (getDbMode() === 'mongodb') {
+    await Setting.findOneAndUpdate(
+      { key: 'festivalBanner' },
+      { $set: { value: next } },
+      { upsert: true, new: true }
+    );
+    return next;
+  }
+  const s = loadLocalStore();
+  s.festivalBanner = next;
+  saveLocalStore();
+  return next;
+}
+
+// ---------- Loyalty Taste Points & Referral ----------
+async function getUserLoyaltySummary(user) {
+  const orders = await listOrders({ userId: String(user._id) });
+  const validOrders = orders.filter((o) =>
+    ['Confirmed', 'Preparing', 'Packed', 'Dispatched', 'Delivered'].includes(o.orderStatus)
+  );
+  const totalSpent = validOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+  const earnedFromOrders = Math.floor(totalSpent / 20);
+  const welcomeBonus = 50;
+  const points = welcomeBonus + earnedFromOrders;
+
+  let tier = 'Bronze Spice Member';
+  let nextTierPoints = 250;
+  if (points >= 600) {
+    tier = 'Gold Ammamma VIP';
+    nextTierPoints = 600;
+  } else if (points >= 250) {
+    tier = 'Silver Jar Member';
+    nextTierPoints = 600;
+  }
+
+  const cleanUser = String(user.username || user.name || 'GUEST')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 12);
+  const referralCode = `SGHF-${cleanUser}`;
+
+  return {
+    points,
+    welcomeBonus,
+    earnedFromOrders,
+    confirmedOrdersCount: validOrders.length,
+    totalSpent,
+    redeemValueInr: points, // 1 Taste Point = ₹1 value on future hampers
+    tier,
+    nextTierPoints,
+    referralCode,
+  };
+}
+
 // ---------- Analytics ----------
 async function getAdminStats() {
   const [products, orders, inquiries, reviews] = await Promise.all([
@@ -936,5 +1019,8 @@ module.exports = {
   createInquiry,
   listInquiries,
   updateInquiryStatus,
+  getFestivalBanner,
+  updateFestivalBanner,
+  getUserLoyaltySummary,
   getAdminStats,
 };

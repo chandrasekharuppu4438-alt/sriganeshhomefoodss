@@ -7,6 +7,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { initAnalytics, trackPageView } from './utils/analytics';
 
 import Navbar from './components/Navbar';
+import FestivalBanner from './components/FestivalBanner';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import QuickViewModal from './components/QuickViewModal';
@@ -15,6 +16,7 @@ import SecurityGate from './components/SecurityGate';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ComboBuilderPage from './pages/ComboBuilderPage';
+import NriPackingPage from './pages/NriPackingPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CheckoutPage from './pages/CheckoutPage';
 import TrackOrderPage from './pages/TrackOrderPage';
@@ -46,11 +48,13 @@ export default function App() {
               <CartProvider>
                 <div className="min-h-screen flex flex-col bg-cream text-espresso">
                   <Navbar />
+                  <FestivalBanner />
                   <main className="flex-1">
                     <Routes>
                       <Route path="/" element={<HomePage />} />
                       <Route path="/shop" element={<ShopPage />} />
                       <Route path="/combos" element={<ComboBuilderPage />} />
+                      <Route path="/nri-packing" element={<NriPackingPage />} />
                       <Route path="/product/:slug" element={<ProductDetailPage />} />
                       <Route path="/checkout" element={<CheckoutPage />} />
                       <Route path="/track" element={<TrackOrderPage />} />
