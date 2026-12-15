@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   IndianRupee,
   ShoppingBag,
@@ -21,6 +21,8 @@ import {
   Tag,
   Power,
   Sparkles,
+  Bell,
+  BellOff,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -39,6 +41,29 @@ const ORDER_STATUSES = [
   'Delivered',
   'Cancelled',
 ];
+
+function playKitchenChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1174.66]; // Warm two-tone bell chime (A5 -> D6)
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.16);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.16);
+      osc.stop(ctx.currentTime + i * 0.16 + 0.46);
+    });
+  } catch {
+    // Browser autoplay guard before interaction
+  }
+}
 
 function compressImageToDataUrl(file, maxSize = 800) {
   return new Promise((resolve, reject) => {
@@ -133,6 +158,9 @@ export default function KitchenConsolePage() {
   });
   const [savingBanner, setSavingBanner] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [liveAlertCount, setLiveAlertCount] = useState(0);
+  const prevSnapshotRef = useRef({ initialized: false, totalOrders: 0, receiptCount: 0 });
 
   const [customOrderIds, setCustomOrderIds] = useState({});
   const [busyId, setBusyId] = useState('');
@@ -178,7 +206,15 @@ export default function KitchenConsolePage() {
         StoreAPI.getFestivalBanner(),
       ]);
       setStats(st);
-      setOrders(ord.orders || []);
+      const nextOrders = ord.orders || [];
+      setOrders(nextOrders);
+      const nextReceiptCount = nextOrders.filter((o) => o.orderStatus === 'Receipt Submitted').length;
+      prevSnapshotRef.current = {
+        initialized: true,
+        totalOrders: nextOrders.length,
+        receiptCount: nextReceiptCount,
+      };
+      setLiveAlertCount(0);
       setProducts(prod.products || []);
       setCoupons(cpn.coupons || []);
       setInquiries(inq.inquiries || []);
@@ -198,6 +234,45 @@ export default function KitchenConsolePage() {
   useEffect(() => {
     if (isOwner) loadAll();
   }, [isOwner, loadAll]);
+
+  // Live 30-second background poller with audio chime for new orders & uploaded payment receipts
+  useEffect(() => {
+    if (!isOwner) return;
+    const poll = setInterval(async () => {
+      try {
+        const [st, ord] = await Promise.all([StoreAPI.getKitchenStats(), StoreAPI.getAllOrders()]);
+        const nextOrders = ord.orders || [];
+        const nextReceipts = nextOrders.filter((o) => o.orderStatus === 'Receipt Submitted').length;
+        const prev = prevSnapshotRef.current;
+
+        if (prev.initialized) {
+          const newOrdersDelta = Math.max(0, nextOrders.length - prev.totalOrders);
+          const newReceiptsDelta = Math.max(0, nextReceipts - prev.receiptCount);
+          if (newOrdersDelta > 0 || newReceiptsDelta > 0) {
+            if (soundEnabled) playKitchenChime();
+            const alertMsg =
+              newReceiptsDelta > 0
+                ? `🔔 ${newReceiptsDelta} new payment receipt screenshot submitted!`
+                : `🔔 ${newOrdersDelta} new customer order received!`;
+            pushToast(alertMsg);
+            setLiveAlertCount((c) => c + newOrdersDelta + newReceiptsDelta);
+            document.title = `(${newOrdersDelta + newReceiptsDelta} NEW!) Kitchen Console | Sri Ganesh`;
+          }
+        }
+
+        prevSnapshotRef.current = {
+          initialized: true,
+          totalOrders: nextOrders.length,
+          receiptCount: nextReceipts,
+        };
+        setStats(st);
+        setOrders(nextOrders);
+      } catch {
+        // Silent background poll retry on next tick
+      }
+    }, 30000);
+    return () => clearInterval(poll);
+  }, [isOwner, soundEnabled, pushToast]);
 
   const handleOwnerLogin = async (e) => {
     e.preventDefault();
@@ -442,6 +517,29 @@ export default function KitchenConsolePage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              if (next) playKitchenChime();
+              pushToast(next ? 'Live Order Alert Chime ON (checks every 30s) 🔔' : 'Alert Chime Muted', 'info');
+            }}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${
+              soundEnabled
+                ? 'bg-turmeric-soft border-turmeric text-espresso'
+                : 'bg-white border-chilli/20 text-cocoa'
+            }`}
+            title="Toggle 30-second live order chime alert"
+          >
+            {soundEnabled ? <Bell className="w-3.5 h-3.5 text-chilli" /> : <BellOff className="w-3.5 h-3.5" />}
+            {soundEnabled ? 'Live Alerts ON' : 'Alerts Muted'}
+            {liveAlertCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-chilli text-white text-[10px]">
+                +{liveAlertCount}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             disabled={downloadingExcel === 'users'}
