@@ -23,6 +23,8 @@ import {
   Sparkles,
   Bell,
   BellOff,
+  Search,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -166,6 +168,8 @@ export default function KitchenConsolePage() {
   const [busyId, setBusyId] = useState('');
   const [lightboxImage, setLightboxImage] = useState('');
   const [downloadingExcel, setDownloadingExcel] = useState('');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('All');
 
   // Add Product state with direct photo upload
   const [showAddForm, setShowAddForm] = useState(false);
@@ -610,10 +614,106 @@ export default function KitchenConsolePage() {
         ))}
       </div>
 
-      {/* ORDERS TAB */}
-      {tab === 'orders' && (
-        <div className="space-y-4">
-          {orders.map((ord) => {
+      {/* ORDERS TAB (WITH LIVE SEARCH, STATUS FILTER PILLS & REVENUE CHART) */}
+      {tab === 'orders' && (() => {
+        const filteredOrders = orders.filter((o) => {
+          if (orderStatusFilter !== 'All' && o.orderStatus !== orderStatusFilter) return false;
+          if (!orderSearch.trim()) return true;
+          const q = orderSearch.toLowerCase().trim();
+          return (
+            (o.customer?.name || '').toLowerCase().includes(q) ||
+            (o.customer?.phone || '').toLowerCase().includes(q) ||
+            (o.customer?.city || '').toLowerCase().includes(q) ||
+            (o.requestRef || '').toLowerCase().includes(q) ||
+            (o.orderNumber || '').toLowerCase().includes(q) ||
+            (o.trackingId || '').toLowerCase().includes(q)
+          );
+        });
+
+        // Compute Category Revenue Breakdown from valid orders
+        const prodCatMap = Object.fromEntries(products.map((p) => [p.slug, p.category]));
+        const catTotals = { 'veg-pickles': 0, 'nonveg-pickles': 0, snacks: 0, podis: 0 };
+        orders
+          .filter((o) => o.orderStatus !== 'Cancelled')
+          .forEach((o) => {
+            (o.items || []).forEach((it) => {
+              const c = prodCatMap[it.slug] || 'veg-pickles';
+              catTotals[c] = (catTotals[c] || 0) + (it.lineTotal || 0);
+            });
+          });
+        const maxCatRev = Math.max(1, ...Object.values(catTotals));
+
+        return (
+        <div className="space-y-5">
+          {/* Category Sales Bar Chart */}
+          <div className="bg-white rounded-3xl p-5 shadow-card border border-chilli/10">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-display text-base font-bold text-espresso flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-chilli" /> Sales Breakdown by Category
+              </h2>
+              <span className="text-xs text-cocoa">Live MongoDB Atlas Totals</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              {[
+                { id: 'veg-pickles', label: 'Veg Pickles', color: 'bg-leaf' },
+                { id: 'nonveg-pickles', label: 'Non-Veg Pickles', color: 'bg-chilli' },
+                { id: 'snacks', label: 'Snacks', color: 'bg-turmeric' },
+                { id: 'podis', label: 'Podis & Others', color: 'bg-amber-700' },
+              ].map((c) => {
+                const val = catTotals[c.id] || 0;
+                const pct = Math.max(4, Math.round((val / maxCatRev) * 100));
+                return (
+                  <div key={c.id} className="p-3 rounded-2xl bg-cream/60 space-y-1.5">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-cocoa">{c.label}</span>
+                      <span className="text-espresso font-bold">{rupee(val)}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-cream-deep overflow-hidden">
+                      <div className={`h-full rounded-full ${c.color}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Search & Status Filter Pills */}
+          <div className="bg-white rounded-3xl p-4 shadow-card border border-chilli/10 space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-cocoa absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="Search by customer name, phone, city, Order ID (SGHF-...), or Tracking ID (TRK-...)..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm focus:outline-none focus:ring-2 focus:ring-turmeric"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {['All', 'Receipt Submitted', 'Awaiting Payment', 'Confirmed', 'Preparing', 'Packed', 'Dispatched', 'Delivered'].map((st) => {
+                const cnt = st === 'All' ? orders.length : orders.filter((o) => o.orderStatus === st).length;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setOrderStatusFilter(st)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                      orderStatusFilter === st
+                        ? 'bg-chilli text-white'
+                        : 'bg-cream text-espresso hover:bg-cream-deep'
+                    }`}
+                  >
+                    {st} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {filteredOrders.length === 0 ? (
+            <div className="bg-white rounded-3xl p-10 text-center text-sm text-cocoa border border-chilli/10">
+              No orders match your search/filter.
+            </div>
+          ) : filteredOrders.map((ord) => {
             const hasReceipt = Boolean(ord.paymentReceipt?.imageUrl);
             const isConfirmedOrBeyond = ['Confirmed', 'Preparing', 'Packed', 'Dispatched', 'Delivered'].includes(
               ord.orderStatus
@@ -815,7 +915,8 @@ export default function KitchenConsolePage() {
             );
           })}
         </div>
-      )}
+        );
+      })()}
 
       {/* PRODUCTS TAB (WITH DIRECT PHOTO UPLOAD) */}
       {tab === 'products' && (

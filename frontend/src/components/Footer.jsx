@@ -70,6 +70,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/price-list" className="hover:text-turmeric transition-colors">
+                  1-Page Menu &amp; Rate Card
+                </Link>
+              </li>
+              <li>
+                <Link to="/subscribe" className="hover:text-turmeric transition-colors">
+                  Monthly Home Taste Box (10% OFF)
+                </Link>
+              </li>
+              <li>
                 <Link to="/nri-packing" className="hover:text-turmeric transition-colors">
                   NRI / International Flight Packing
                 </Link>

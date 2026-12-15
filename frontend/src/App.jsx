@@ -21,6 +21,8 @@ import HomePage from './pages/HomePage';
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ComboBuilderPage = lazy(() => import('./pages/ComboBuilderPage'));
 const NriPackingPage = lazy(() => import('./pages/NriPackingPage'));
+const PriceListPage = lazy(() => import('./pages/PriceListPage'));
+const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'));
@@ -74,6 +76,8 @@ export default function App() {
                         <Route path="/shop" element={<ShopPage />} />
                         <Route path="/combos" element={<ComboBuilderPage />} />
                         <Route path="/nri-packing" element={<NriPackingPage />} />
+                        <Route path="/price-list" element={<PriceListPage />} />
+                        <Route path="/subscribe" element={<SubscriptionPage />} />
                         <Route path="/product/:slug" element={<ProductDetailPage />} />
                         <Route path="/checkout" element={<CheckoutPage />} />
                         <Route path="/track" element={<TrackOrderPage />} />

@@ -15,6 +15,8 @@ import {
   Camera,
   Sparkles,
   Plus,
+  AlertTriangle,
+  Droplets,
 } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import { useCart } from '../context/CartContext';
@@ -382,7 +384,7 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Ingredients */}
+          {/* Ingredients + Allergen & Dry-Spoon Storage Care Guide */}
           {product.ingredients?.length > 0 && (
             <div>
               <h3 className="font-display text-lg font-bold text-espresso mb-2">Kitchen Ingredients</h3>
@@ -398,6 +400,51 @@ export default function ProductDetailPage() {
               </div>
             </div>
           )}
+
+          {/* Storage, Freshness & Allergen Card */}
+          <div className="bg-white rounded-2xl p-5 border border-chilli/15 space-y-3">
+            <h3 className="font-display text-base font-bold text-espresso flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-chilli" /> Storage, Dry-Spoon Care &amp; Allergen Guide
+            </h3>
+            <ul className="text-xs text-cocoa space-y-1.5 list-disc pl-4">
+              <li>
+                <strong>Dry-Spoon Rule:</strong> Always serve using a clean, completely dry spoon — even a single drop of
+                water can shorten natural shelf life.
+              </li>
+              <li>
+                <strong>Oil Layer Protection:</strong> Keep pickles topped with a thin natural layer of oil in an
+                airtight glass or food-grade jar.
+              </li>
+              <li>
+                <strong>Shelf Life ({product.shelfLife}):</strong>{' '}
+                {product.isNonVeg
+                  ? 'Refrigerate after opening to preserve tender meat flavour for up to 3 months.'
+                  : 'Stays fresh at cool room temperature (or refrigerate in peak summer for year-long freshness).'}
+              </li>
+            </ul>
+            {(() => {
+              const ingText = (product.ingredients || []).join(' ').toLowerCase();
+              const allergens = [];
+              if (ingText.includes('sesame') || ingText.includes('gingelly')) allergens.push('Sesame');
+              if (ingText.includes('groundnut') || ingText.includes('peanut')) allergens.push('Peanuts / Groundnut Oil');
+              if (ingText.includes('mustard')) allergens.push('Mustard');
+              if (ingText.includes('prawn') || ingText.includes('fish')) allergens.push('Seafood / Shellfish');
+              if (ingText.includes('garlic')) allergens.push('Garlic');
+              if (!allergens.length) return null;
+              return (
+                <div className="pt-2 border-t border-cream-deep flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-800 mr-1">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Allergens:
+                  </span>
+                  {allergens.map((a) => (
+                    <span key={a} className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
         </div>
       </div>
 
