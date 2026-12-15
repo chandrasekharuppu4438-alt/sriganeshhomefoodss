@@ -299,11 +299,16 @@ export default function WhatsAppPaymentFlow({ compact = false, onNavigate }) {
         </form>
       )}
 
-      {/* STEP 4 UNLOCKED: OFFICIAL TRACKING ID */}
+      {/* STEP 4 UNLOCKED: OFFICIAL TRACKING ID + CONFIRMED 3-5 DAYS MESSAGE */}
       {hasClaimedTracking && (
         <div className="p-5 rounded-2xl bg-espresso text-cream space-y-4">
           <div className="flex items-center gap-2 text-turmeric text-xs font-bold uppercase tracking-wider">
-            <Truck className="w-4 h-4" /> Step 4: Website Tracking ID Unlocked!
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Order Confirmed · Tracking ID Unlocked!
+          </div>
+          <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs sm:text-sm text-emerald-100 leading-relaxed">
+            <strong>Thank you for choosing Sri Ganesh Home Foods! 🙏</strong> Your order has been{' '}
+            <strong className="text-turmeric">Accepted &amp; Confirmed</strong>. Your freshly homemade order will be
+            delivered in <strong>3 to 5 days</strong> time period through delivery.
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-white/10">

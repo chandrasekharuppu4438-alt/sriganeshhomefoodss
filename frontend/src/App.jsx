@@ -19,6 +19,7 @@ import { LoginPage, RegisterPage } from './pages/AuthPages';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AccountPage from './pages/AccountPage';
+import KitchenConsolePage from './pages/KitchenConsolePage';
 
 export default function App() {
   return (
@@ -41,6 +42,7 @@ export default function App() {
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
                     <Route path="/account" element={<AccountPage />} />
+                    <Route path="/kitchen-portal" element={<KitchenConsolePage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </main>

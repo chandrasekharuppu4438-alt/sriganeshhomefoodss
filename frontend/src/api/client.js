@@ -64,4 +64,7 @@ export const StoreAPI = {
   addReview: (productSlug, payload) => api.post(`/reviews/${productSlug}`, payload).then((r) => r.data),
 
   createInquiry: (payload) => api.post('/inquiries', payload).then((r) => r.data),
+  getInquiries: () => api.get('/inquiries').then((r) => r.data),
+  updateInquiry: (id, status) => api.patch(`/inquiries/${id}`, { status }).then((r) => r.data),
+  getKitchenStats: () => api.get('/admin/stats').then((r) => r.data),
 };

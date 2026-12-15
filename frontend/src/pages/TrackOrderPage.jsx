@@ -335,6 +335,99 @@ export default function TrackOrderPage() {
             </div>
           )}
 
+          {/* Live Stage Status Banner (Confirmed 3-5 Days / Preparing / Packed / Dispatched / Delivered) */}
+          {order.orderStatus === 'Confirmed' && (
+            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3.5">
+              <CheckCircle2 className="w-6 h-6 text-leaf shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-emerald-950">
+                  Order Accepted &amp; Confirmed!
+                </h3>
+                <p className="text-sm text-emerald-900 leading-relaxed">
+                  <strong>Thank you for choosing Sri Ganesh Home Foods! 🙏</strong> Your order has been accepted &amp;
+                  confirmed. Your order will be delivered in <strong>3 to 5 days</strong> time period through delivery.
+                  Fresh batch preparation in our Koppuravuru kitchen will begin shortly!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.orderStatus === 'Preparing' && (
+            <div className="p-5 rounded-2xl bg-orange-50 border border-orange-200 flex items-start gap-3.5">
+              <ChefHat className="w-6 h-6 text-orange-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-orange-950">
+                  Fresh Kitchen Preparation In Progress!
+                </h3>
+                <p className="text-sm text-orange-900 leading-relaxed">
+                  <strong>Thank you for choosing Sri Ganesh Home Foods! 🙏</strong> Our Koppuravuru home kitchen is
+                  freshly preparing your pickles &amp; snacks right now with cold-pressed oils and hand-ground spices.
+                  Your order will be delivered within <strong>3 to 5 days</strong> via delivery.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.orderStatus === 'Packed' && (
+            <div className="p-5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start gap-3.5">
+              <Package className="w-6 h-6 text-indigo-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-indigo-950">
+                  Hygienically Packed &amp; Sealed!
+                </h3>
+                <p className="text-sm text-indigo-900 leading-relaxed">
+                  Your freshly prepared jars are double-sealed in leak-proof food-grade packaging and ready for courier
+                  dispatch. Delivery time period: <strong>3 to 5 days</strong>.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.orderStatus === 'Dispatched' && (
+            <div className="p-5 rounded-2xl bg-purple-50 border border-purple-200 flex items-start gap-3.5">
+              <Truck className="w-6 h-6 text-purple-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-purple-950">
+                  Dispatched — On the Way to You!
+                </h3>
+                <p className="text-sm text-purple-900 leading-relaxed">
+                  Thank you for choosing Sri Ganesh Home Foods! Your box has been dispatched via courier and will reach
+                  your doorstep within the <strong>3 to 5 days</strong> delivery window.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.orderStatus === 'Delivered' && (
+            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-start gap-3.5">
+              <CheckCircle2 className="w-6 h-6 text-leaf shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-emerald-950">
+                  Delivered! Enjoy Authentic Andhra Taste 🙏
+                </h3>
+                <p className="text-sm text-emerald-900 leading-relaxed">
+                  Thank you for choosing Sri Ganesh Home Foods (Koppuravuru). Always serve with a dry spoon for lasting
+                  freshness!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {order.orderStatus === 'Receipt Submitted' && (
+            <div className="p-5 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-3.5">
+              <Upload className="w-6 h-6 text-sky-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="font-display font-bold text-lg text-sky-950">
+                  Payment Receipt Received — Awaiting Owner Acceptance
+                </h3>
+                <p className="text-sm text-sky-900 leading-relaxed">
+                  Your payment screenshot has been submitted. Once the Sri Ganesh owner accepts your order on WhatsApp,
+                  your status will update to <strong>Confirmed → Preparing</strong> (delivery in 3 to 5 days).
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Timeline & Details */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-cream-deep">
             <div>

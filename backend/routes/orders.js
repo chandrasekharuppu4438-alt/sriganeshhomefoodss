@@ -62,18 +62,22 @@ function buildReceiptSubmittedWhatsAppUrl(order) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
 
-function buildOwnerToCustomerWhatsAppUrl(order, ownerOrderId) {
+function buildOwnerToCustomerWhatsAppUrl(order, ownerOrderId, trackingId = '') {
   const digits = String(order.customer.phone || '').replace(/\D/g, '');
   const phoneWithCountry = digits.length === 10 ? `91${digits}` : digits;
   const msg = [
     `Namaskaram ${order.customer.name}! 🙏`,
-    `Thank you for ordering from *Sri Ganesh Home Foods* (Koppuravuru).`,
-    `We have verified your payment of *₹${order.totalAmount.toLocaleString('en-IN')}* ✅`,
+    `Thank you for choosing *Sri Ganesh Home Foods* (Koppuravuru)!`,
+    `Your order has been *ACCEPTED & CONFIRMED* ✅ (Payment Verified: ₹${order.totalAmount.toLocaleString('en-IN')}).`,
+    `Your freshly made order will be delivered in *3 to 5 days* time period through delivery. 🚚`,
     '',
-    `Your Official Order ID: *${ownerOrderId}*`,
+    `Official Order ID: *${ownerOrderId}*`,
+    trackingId ? `Website Tracking ID: *${trackingId}*` : '',
     '',
-    `👉 Enter this Order ID (*${ownerOrderId}*) on our website (Cart or Track Order page) to instantly get your Tracking ID and follow live kitchen & delivery updates!`,
-  ].join('\n');
+    `👉 Enter your Order ID (*${ownerOrderId}*) on https://sriganeshhomefoods.in/track to view live *Confirmed → Preparation → Dispatched* status updates!`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`;
 }
@@ -318,13 +322,15 @@ router.post('/:id/verify-payment', protect, adminOnly, async (req, res, next) =>
       existing.trackingId ||
       `TRK-SGHF-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    const ownerReplyWhatsappUrl = buildOwnerToCustomerWhatsAppUrl(existing, ownerOrderId);
+    const ownerReplyWhatsappUrl = buildOwnerToCustomerWhatsAppUrl(existing, ownerOrderId, trackingId);
 
     const updated = await store.verifyOrderPayment(req.params.id, {
       ownerOrderId,
       trackingId,
       ownerReplyWhatsappUrl,
-      note: req.body.note,
+      note:
+        req.body.note ||
+        `Thank you for choosing Sri Ganesh Home Foods! Order accepted & confirmed (${ownerOrderId}). Delivery in 3 to 5 days.`,
     });
 
     res.json({
@@ -357,7 +363,20 @@ router.patch('/:id/status', protect, adminOnly, async (req, res, next) => {
     if (!allowed.includes(orderStatus)) {
       return res.status(400).json({ message: 'Invalid order status.' });
     }
-    const updated = await store.updateOrderStatus(req.params.id, orderStatus, note, paymentStatus);
+    const defaultNotes = {
+      Confirmed:
+        'Thank you for choosing Sri Ganesh Home Foods! Your order is accepted & confirmed and will be delivered in 3 to 5 days via delivery.',
+      Preparing:
+        'Fresh preparation has started in our Koppuravuru home kitchen! Your pickles/snacks are being crafted in small batches.',
+      Packed:
+        'Your jars have been hygienically double-sealed in leak-proof food-grade packaging and are ready for dispatch.',
+      Dispatched:
+        'Your order has been handed over to our delivery partner and is on its way to you (delivery within 3 to 5 days).',
+      Delivered:
+        'Order delivered! Thank you for choosing Sri Ganesh Home Foods — enjoy authentic homemade Andhra taste.',
+    };
+    const finalNote = (note && note.trim()) || defaultNotes[orderStatus] || `Order status updated to ${orderStatus}`;
+    const updated = await store.updateOrderStatus(req.params.id, orderStatus, finalNote, paymentStatus);
     if (!updated) return res.status(404).json({ message: 'Order not found.' });
     res.json({ order: updated });
   } catch (err) {

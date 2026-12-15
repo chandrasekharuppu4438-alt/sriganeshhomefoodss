@@ -32,6 +32,7 @@ router.get('/robots.txt', (_req, res) => {
       'Disallow: /register',
       'Disallow: /forgot-password',
       'Disallow: /reset-password',
+      'Disallow: /kitchen-portal',
       '',
       `Sitemap: ${SITE_URL}/sitemap.xml`,
       '',

@@ -588,9 +588,10 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
   if (!normalized || normalized.length < 3) return null;
 
   const makeTrackingId = () => `TRK-SGHF-${Math.floor(100000 + Math.random() * 900000)}`;
+  const confirmedNote =
+    'Thank you for choosing Sri Ganesh Home Foods! Your order is accepted & confirmed and will be delivered in 3 to 5 days via delivery.';
 
   if (getDbMode() === 'mongodb') {
-    // 1. Direct match by Owner Order ID, Tracking ID, or Request Ref
     let order = await Order.findOne({
       $or: [
         { orderNumber: normalized },
@@ -599,18 +600,11 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
       ],
     });
 
-    // 2. Fallback: customer entered an Order ID sent directly on WhatsApp for their active cart requestRef
     if (!order && normRef) {
       const pending = await Order.findOne({ requestRef: normRef });
       if (pending && pending.paymentReceipt?.imageUrl) {
         if (!pending.orderNumber) {
           pending.orderNumber = normalized;
-          pending.orderStatus = pending.orderStatus === 'Receipt Submitted' ? 'Confirmed' : pending.orderStatus;
-          pending.timeline.push({
-            status: 'Confirmed',
-            note: `WhatsApp Order ID (${normalized}) entered by customer · Website Tracking ID generated.`,
-            at: new Date(),
-          });
           order = pending;
         }
       }
@@ -619,13 +613,21 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
     if (!order) return null;
     if (!order.orderNumber) order.orderNumber = normalized;
     if (!order.trackingId) order.trackingId = makeTrackingId();
+    if (order.orderStatus === 'Receipt Submitted' || order.orderStatus === 'Awaiting Payment') {
+      order.orderStatus = 'Confirmed';
+      order.paymentStatus = 'Verified & Paid';
+      order.timeline.push({
+        status: 'Confirmed',
+        note: `${confirmedNote} (Order ID: ${order.orderNumber} · Tracking ID: ${order.trackingId})`,
+        at: new Date(),
+      });
+    }
     order.trackingClaimed = true;
     await order.save();
     return order.toObject();
   }
 
   const s = loadLocalStore();
-  // 1. Direct match by Owner Order ID, Tracking ID, or Request Ref
   let idx = s.orders.findIndex(
     (o) =>
       (o.orderNumber && o.orderNumber.toUpperCase() === normalized) ||
@@ -633,7 +635,6 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
       (o.requestRef && o.requestRef.toUpperCase() === normalized)
   );
 
-  // 2. Fallback: customer entered an Order ID sent directly by owner on WhatsApp for their active cart request
   if (idx === -1 && normRef) {
     const pIdx = s.orders.findIndex(
       (o) => o.requestRef && o.requestRef.toUpperCase() === normRef && o.paymentReceipt?.imageUrl
@@ -641,17 +642,6 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
     if (pIdx !== -1 && !s.orders[pIdx].orderNumber) {
       idx = pIdx;
       s.orders[idx].orderNumber = normalized;
-      if (s.orders[idx].orderStatus === 'Receipt Submitted') {
-        s.orders[idx].orderStatus = 'Confirmed';
-      }
-      s.orders[idx].timeline = [
-        ...(s.orders[idx].timeline || []),
-        {
-          status: 'Confirmed',
-          note: `WhatsApp Order ID (${normalized}) linked by customer · Website Tracking ID generated.`,
-          at: new Date().toISOString(),
-        },
-      ];
     }
   }
 
@@ -663,13 +653,14 @@ async function claimTrackingByOwnerOrderId(ownerOrderId, requestRef = '') {
   if (!s.orders[idx].trackingId) {
     s.orders[idx].trackingId = makeTrackingId();
   }
-  if (s.orders[idx].orderStatus === 'Receipt Submitted') {
+  if (s.orders[idx].orderStatus === 'Receipt Submitted' || s.orders[idx].orderStatus === 'Awaiting Payment') {
     s.orders[idx].orderStatus = 'Confirmed';
+    s.orders[idx].paymentStatus = 'Verified & Paid';
     s.orders[idx].timeline = [
       ...(s.orders[idx].timeline || []),
       {
         status: 'Confirmed',
-        note: `Order ID (${s.orders[idx].orderNumber}) confirmed · Website Tracking ID ${s.orders[idx].trackingId} generated.`,
+        note: `${confirmedNote} (Order ID: ${s.orders[idx].orderNumber} · Tracking ID: ${s.orders[idx].trackingId})`,
         at: new Date().toISOString(),
       },
     ];
