@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import ProductCard from '../components/ProductCard';
+import TasteQuiz from '../components/TasteQuiz';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSEO } from '../hooks/useSEO';
@@ -430,6 +431,9 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {/* INTERACTIVE 15-SECOND TASTE QUIZ */}
+      <TasteQuiz products={products} />
 
       {/* OUR STORY */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">

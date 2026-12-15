@@ -9,6 +9,8 @@ import { initAnalytics, trackPageView } from './utils/analytics';
 import Navbar from './components/Navbar';
 import FestivalBanner from './components/FestivalBanner';
 import Footer from './components/Footer';
+import MobileBottomNav from './components/MobileBottomNav';
+import SocialProofToast from './components/SocialProofToast';
 import CartDrawer from './components/CartDrawer';
 import QuickViewModal from './components/QuickViewModal';
 import SecurityGate from './components/SecurityGate';
@@ -25,6 +27,12 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AccountPage from './pages/AccountPage';
 import KitchenConsolePage from './pages/KitchenConsolePage';
+import {
+  ShippingPolicyPage,
+  RefundPolicyPage,
+  PrivacyPolicyPage,
+  TermsPolicyPage,
+} from './pages/PolicyPages';
 
 function AnalyticsListener() {
   const location = useLocation();
@@ -64,10 +72,16 @@ export default function App() {
                       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
                       <Route path="/account" element={<AccountPage />} />
                       <Route path="/kitchen-portal" element={<KitchenConsolePage />} />
+                      <Route path="/shipping-policy" element={<ShippingPolicyPage />} />
+                      <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                      <Route path="/terms" element={<TermsPolicyPage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </main>
                   <Footer />
+                  <MobileBottomNav />
+                  <SocialProofToast />
                   <CartDrawer />
                   <QuickViewModal />
                 </div>

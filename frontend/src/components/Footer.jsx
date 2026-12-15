@@ -13,7 +13,7 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="bg-espresso text-turmeric-soft/80 border-t border-turmeric/20">
+    <footer className="bg-espresso text-turmeric-soft/80 border-t border-turmeric/20 pb-16 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand Column */}
@@ -94,6 +94,21 @@ export default function Footer() {
                   Create Account
                 </Link>
               </li>
+              <li>
+                <Link to="/shipping-policy" className="hover:text-turmeric transition-colors">
+                  Shipping Policy (3–5 Days)
+                </Link>
+              </li>
+              <li>
+                <Link to="/refund-policy" className="hover:text-turmeric transition-colors">
+                  Leak-Proof Replacement Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy" className="hover:text-turmeric transition-colors">
+                  Privacy &amp; Terms
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -151,7 +166,7 @@ export default function Footer() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
-        className="fixed left-5 bottom-5 z-30 w-13 h-13 p-3.5 rounded-full bg-[#1fa855] text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
+        className="fixed left-4 bottom-20 md:left-5 md:bottom-5 z-30 w-13 h-13 p-3.5 rounded-full bg-[#1fa855] text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
       >
         <MessageCircle className="w-6 h-6" />
       </a>

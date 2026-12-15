@@ -21,6 +21,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ProductCard from '../components/ProductCard';
+import FreshBatchCountdown from '../components/FreshBatchCountdown';
 import { rupee, formatDate, SPICE_STYLES } from '../utils/format';
 import { estimateDeliveryByPincode } from '../utils/pincodeEstimator';
 import { useSEO } from '../hooks/useSEO';
@@ -335,6 +336,8 @@ export default function ProductDetailPage() {
               <ShieldCheck className="w-4 h-4 text-leaf shrink-0" />
               <span>{product.batchNote || 'Prepared fresh in small batches in Koppuravuru, Andhra Pradesh.'}</span>
             </div>
+
+            <FreshBatchCountdown />
 
             {/* Pincode Delivery Estimator */}
             <div className="pt-3 border-t border-cream-deep space-y-2">

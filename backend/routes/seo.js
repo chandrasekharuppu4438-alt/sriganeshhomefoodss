@@ -56,6 +56,10 @@ router.get('/sitemap.xml', async (_req, res, next) => {
       { loc: `${SITE_URL}/combos`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
       { loc: `${SITE_URL}/nri-packing`, lastmod: today, changefreq: 'weekly', priority: '0.85' },
       { loc: `${SITE_URL}/track`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
+      { loc: `${SITE_URL}/shipping-policy`, lastmod: today, changefreq: 'monthly', priority: '0.5' },
+      { loc: `${SITE_URL}/refund-policy`, lastmod: today, changefreq: 'monthly', priority: '0.5' },
+      { loc: `${SITE_URL}/privacy-policy`, lastmod: today, changefreq: 'monthly', priority: '0.4' },
+      { loc: `${SITE_URL}/terms`, lastmod: today, changefreq: 'monthly', priority: '0.4' },
       ...categories.map((c) => ({
         loc: `${SITE_URL}/shop?category=${encodeURIComponent(c.slug)}`,
         lastmod: today,
