@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ProductCard from '../components/ProductCard';
 import { rupee, formatDate, SPICE_STYLES } from '../utils/format';
+import { useSEO } from '../hooks/useSEO';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -40,6 +41,47 @@ export default function ProductDetailPage() {
     comment: '',
   });
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  const minPrice = product?.variants?.length ? Math.min(...product.variants.map((v) => v.price)) : undefined;
+  const maxPrice = product?.variants?.length ? Math.max(...product.variants.map((v) => v.price)) : undefined;
+
+  useSEO({
+    title: product
+      ? `${product.name}${product.teluguName ? ` (${product.teluguName})` : ''} — Buy Homemade Andhra Online | Sri Ganesh Home Foods`
+      : 'Product Details | Sri Ganesh Home Foods',
+    description: product
+      ? `${product.description} Order fresh ${product.name} in 250g, 500g & 1kg jars from Koppuravuru, Andhra Pradesh. Zero preservatives, Pan-India courier.`
+      : 'Authentic homemade Andhra pickle, snack, or podi from Sri Ganesh Home Foods.',
+    keywords: product
+      ? `${product.name}, ${product.teluguName || ''}, buy ${product.name} online, homemade ${product.name}, Andhra pickles Koppuravuru, Sri Ganesh Home Foods`
+      : undefined,
+    path: `/product/${slug}`,
+    image: product?.image || '/images/hero.jpg',
+    jsonLd: product
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          alternateName: product.teluguName || undefined,
+          image: `https://sriganeshhomefoods.in${product.image}`,
+          description: product.description,
+          brand: { '@type': 'Brand', name: 'Sri Ganesh Home Foods' },
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'INR',
+            lowPrice: minPrice,
+            highPrice: maxPrice,
+            offerCount: product.variants?.length || 3,
+            availability: 'https://schema.org/InStock',
+          },
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: product.rating || 4.8,
+            reviewCount: Math.max(1, reviews.length || product.reviewCount || 1),
+          },
+        }
+      : null,
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);

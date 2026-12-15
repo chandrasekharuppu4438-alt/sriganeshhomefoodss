@@ -17,6 +17,7 @@ import {
 import { StoreAPI } from '../api/client';
 import ProductCard from '../components/ProductCard';
 import { useToast } from '../context/ToastContext';
+import { useSEO } from '../hooks/useSEO';
 
 const FAQS = [
   {
@@ -42,6 +43,12 @@ const FAQS = [
 ];
 
 export default function HomePage() {
+  useSEO({
+    title: 'Sri Ganesh Home Foods | Buy Authentic Homemade Andhra Pickles, Snacks & Podis Online',
+    description:
+      'Authentic homemade Andhra veg & non-veg pickles (Mango Avakaya, Gongura, Boneless Chicken, Mutton, Prawns), Murukulu, Chekkalu & Guntur Kandi Podi from Koppuravuru. Zero preservatives, Pan-India delivery.',
+    path: '/',
+  });
   const { pushToast } = useToast();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);

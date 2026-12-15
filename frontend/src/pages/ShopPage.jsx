@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import ProductCard from '../components/ProductCard';
+import { useSEO } from '../hooks/useSEO';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -15,6 +16,21 @@ export default function ShopPage() {
   const [spiceLevel, setSpiceLevel] = useState('all');
   const [sort, setSort] = useState('featured');
   const [search, setSearch] = useState(searchParams.get('search') || '');
+
+  const categoryTitles = {
+    'veg-pickles': 'Veg Andhra Pickles Online (Avakaya, Gongura, Tomato, Ginger)',
+    'nonveg-pickles': 'Non-Veg Andhra Pickles Online (Chicken, Mutton, Prawns, Fish)',
+    snacks: 'Traditional Andhra Snacks Online (Murukulu, Chekkalu, Boondi)',
+    podis: 'Homemade Andhra Podis & Vadiyalu Online (Kandi, Karam, Nuvvula Podi)',
+  };
+  useSEO({
+    title: categoryTitles[category]
+      ? `${categoryTitles[category]} | Sri Ganesh Home Foods`
+      : 'Shop Homemade Andhra Pickles, Snacks & Podis Online | Sri Ganesh Home Foods',
+    description:
+      'Browse all 19+ authentic Koppuravuru homemade Andhra veg & non-veg pickles, tea-time snacks, and spice podis. Fresh small batches, cold-pressed oil, Pan-India shipping.',
+    path: category !== 'all' ? `/shop?category=${category}` : '/shop',
+  });
 
   useEffect(() => {
     setCategory(searchParams.get('category') || 'all');

@@ -17,8 +17,10 @@ import { useToast } from '../context/ToastContext';
 import { StoreAPI } from '../api/client';
 import { rupee } from '../utils/format';
 import WhatsAppPaymentFlow from '../components/WhatsAppPaymentFlow';
+import { useSEO } from '../hooks/useSEO';
 
 export default function CheckoutPage() {
+  useSEO({ title: 'Checkout | Sri Ganesh Home Foods', path: '/checkout', noIndex: true });
   const { items, subtotal, clearCart, pendingOrder, setPendingOrder } = useCart();
   const { user } = useAuth();
   const { pushToast } = useToast();

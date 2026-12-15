@@ -1,24 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, ShieldAlert, Lock, RefreshCw } from 'lucide-react';
+import { ShieldAlert, RefreshCw } from 'lucide-react';
 import { api } from '../api/client';
 
 export default function SecurityGate({ children }) {
   const [state, setState] = useState({
-    status: 'checking', // 'checking' | 'verified' | 'blocked'
+    status: 'verified', // Renders immediately for instant SEO crawlability; locks down immediately if threat detected
     reason: '',
     incidentId: '',
     protocol: '',
   });
 
   const runSecurityHandshake = async () => {
-    setState((prev) => ({ ...prev, status: 'checking' }));
-
     // 1. Client-side Anti-Clickjacking / Frame Protection
     try {
       if (window.self !== window.top) {
         setState({
           status: 'blocked',
-          reason: 'Clickjacking / unauthorized iframe embedding detected. Website cannot be opened inside another frame.',
+          reason:
+            'Clickjacking / unauthorized iframe embedding detected. Website cannot be opened inside another frame.',
           incidentId: 'CLIENT-FRAME-DENY',
           protocol: 'Frame-Ancestors Lock',
         });
@@ -34,7 +33,7 @@ export default function SecurityGate({ children }) {
       return;
     }
 
-    // 2. Enforce HTTPS on deployed production domains (Render)
+    // 2. Enforce HTTPS on deployed production domains (Render / Hostinger)
     const host = window.location.hostname;
     const isLocal = host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.');
     if (!isLocal && window.location.protocol !== 'https:') {
@@ -42,7 +41,7 @@ export default function SecurityGate({ children }) {
       return;
     }
 
-    // 3. Backend WAF & Intrusion Shield Pre-Flight Verification
+    // 3. Backend WAF & Intrusion Shield Verification
     try {
       const res = await api.get('/security/verify');
       if (res.data?.allowed) {
@@ -72,13 +71,6 @@ export default function SecurityGate({ children }) {
           incidentId: data?.incidentId || 'WAF-LOCK',
           protocol: 'Intrusion Prevention Lock',
         });
-      } else {
-        setState({
-          status: 'blocked',
-          reason: 'Unable to complete encrypted security verification with the server. The website cannot open until security checks pass.',
-          incidentId: 'HANDSHAKE-FAIL',
-          protocol: 'Fail-Closed Security Gate',
-        });
       }
     }
   };
@@ -107,25 +99,6 @@ export default function SecurityGate({ children }) {
       api.interceptors.response.eject(interceptorId);
     };
   }, []);
-
-  if (state.status === 'checking') {
-    return (
-      <div className="min-h-screen bg-espresso text-cream flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-turmeric/15 border border-turmeric/40 flex items-center justify-center mb-5 animate-pulse">
-          <ShieldCheck className="w-8 h-8 text-turmeric" />
-        </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-          Sri Ganesh Security Shield
-        </h1>
-        <p className="text-sm text-turmeric-soft/80 mt-2 max-w-md">
-          Verifying HTTPS/TLS protocol, WAF integrity, and connection safety before opening the store...
-        </p>
-        <div className="mt-6 flex items-center gap-2 text-xs text-turmeric font-mono">
-          <Lock className="w-3.5 h-3.5" /> High-End Cybersecurity Protocol Handshake
-        </div>
-      </div>
-    );
-  }
 
   if (state.status === 'blocked') {
     return (

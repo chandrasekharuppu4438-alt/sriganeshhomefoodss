@@ -17,6 +17,7 @@ const {
 
 const healthRoutes = require('./routes/health');
 const securityRoutes = require('./routes/security');
+const seoRoutes = require('./routes/seo');
 const categoryRoutes = require('./routes/categories');
 const productRoutes = require('./routes/products');
 const authRoutes = require('./routes/auth');
@@ -98,6 +99,9 @@ app.use('/api', globalApiLimiter);
 // Serve product & brand photography + uploaded payment receipts (with safe headers)
 app.use('/images', express.static(path.join(__dirname, 'public', 'images')));
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
+
+// SEO Routes (/robots.txt and dynamic MongoDB /sitemap.xml)
+app.use('/', seoRoutes);
 
 // REST API Routes
 app.use('/api/health', healthRoutes);

@@ -16,6 +16,7 @@ import {
 import { StoreAPI } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { rupee, formatDateTime, STATUS_COLORS } from '../utils/format';
+import { useSEO } from '../hooks/useSEO';
 
 const STEPS = [
   'Awaiting Payment',
@@ -28,6 +29,12 @@ const STEPS = [
 ];
 
 export default function TrackOrderPage() {
+  useSEO({
+    title: 'Track Your Order & Get Tracking ID | Sri Ganesh Home Foods',
+    description:
+      'Enter your WhatsApp Order ID to unlock your Website Tracking ID and check real-time preparation & courier status from Sri Ganesh Home Foods, Koppuravuru.',
+    path: '/track',
+  });
   const [searchParams] = useSearchParams();
   const { pushToast } = useToast();
 

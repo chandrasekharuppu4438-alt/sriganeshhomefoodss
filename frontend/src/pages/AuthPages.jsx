@@ -17,8 +17,10 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { StoreAPI } from '../api/client';
 import PasswordStrengthMeter, { evaluatePasswordStrength } from '../components/PasswordStrengthMeter';
+import { useSEO } from '../hooks/useSEO';
 
 export function LoginPage() {
+  useSEO({ title: 'Sign In | Sri Ganesh Home Foods', path: '/login', noIndex: true });
   const { login } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
@@ -119,6 +121,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  useSEO({ title: 'Create Account | Sri Ganesh Home Foods', path: '/register', noIndex: true });
   const { register } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
