@@ -1,8 +1,10 @@
 const express = require('express');
 const store = require('../services/dataStore');
+const { protect, adminOnly } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Public: active coupons
 router.get('/', async (_req, res, next) => {
   try {
     const coupons = await store.listActiveCoupons();
@@ -12,6 +14,52 @@ router.get('/', async (_req, res, next) => {
   }
 });
 
+// Admin: all coupons (including paused)
+router.get('/all', protect, adminOnly, async (_req, res, next) => {
+  try {
+    const coupons = await store.listAllCoupons();
+    res.json({ coupons });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin: create festival coupon
+router.post('/', protect, adminOnly, async (req, res, next) => {
+  try {
+    if (!req.body.code || !req.body.description || !req.body.value) {
+      return res.status(400).json({ message: 'Code, description and discount value are required.' });
+    }
+    const coupon = await store.createCoupon(req.body);
+    res.status(201).json({ coupon });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin: toggle active/paused
+router.patch('/:id/toggle', protect, adminOnly, async (req, res, next) => {
+  try {
+    const coupon = await store.toggleCouponActive(req.params.id);
+    if (!coupon) return res.status(404).json({ message: 'Coupon not found.' });
+    res.json({ coupon });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin: delete coupon
+router.delete('/:id', protect, adminOnly, async (req, res, next) => {
+  try {
+    const removed = await store.deleteCoupon(req.params.id);
+    if (!removed) return res.status(404).json({ message: 'Coupon not found.' });
+    res.json({ message: 'Coupon deleted.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public: validate coupon at checkout
 router.post('/validate', async (req, res, next) => {
   try {
     const { code, subtotal } = req.body;

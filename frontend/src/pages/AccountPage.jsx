@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Package, Heart, User, ArrowRight } from 'lucide-react';
+import { Package, Heart, User, ArrowRight, Printer } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { StoreAPI } from '../api/client';
 import ProductCard from '../components/ProductCard';
 import { rupee, formatDate, STATUS_COLORS } from '../utils/format';
+import { printOrderInvoice } from '../utils/invoicePrint';
 
 export default function AccountPage() {
   const { user, loading, setUser } = useAuth();
@@ -128,7 +129,14 @@ export default function AccountPage() {
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => printOrderInvoice(ord)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-espresso hover:text-chilli"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Download Invoice PDF
+                  </button>
                   <Link
                     to={`/track?id=${encodeURIComponent(ord.trackingId || ord.orderNumber || ord.requestRef)}`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-chilli hover:underline"

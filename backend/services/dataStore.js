@@ -413,6 +413,77 @@ async function listActiveCoupons() {
   return s.coupons.filter((c) => c.active);
 }
 
+async function listAllCoupons() {
+  if (getDbMode() === 'mongodb') {
+    return Coupon.find().sort({ createdAt: -1 }).lean();
+  }
+  const s = loadLocalStore();
+  return [...(s.coupons || [])];
+}
+
+async function createCoupon(data) {
+  const doc = {
+    code: String(data.code || '').toUpperCase().trim(),
+    description: String(data.description || '').trim(),
+    discountType: data.discountType === 'flat' ? 'flat' : 'percent',
+    value: Math.max(1, Number(data.value) || 10),
+    minOrder: Math.max(0, Number(data.minOrder) || 0),
+    maxDiscount: Math.max(0, Number(data.maxDiscount) || 500),
+    active: data.active !== false,
+  };
+  if (getDbMode() === 'mongodb') {
+    return (await Coupon.create(doc)).toObject();
+  }
+  const s = loadLocalStore();
+  if (s.coupons.some((c) => c.code === doc.code)) {
+    const err = new Error('A coupon with this code already exists.');
+    err.status = 409;
+    throw err;
+  }
+  const item = { _id: newId('cpn'), ...doc, createdAt: new Date().toISOString() };
+  s.coupons.unshift(item);
+  saveLocalStore();
+  return item;
+}
+
+async function toggleCouponActive(idOrCode) {
+  if (getDbMode() === 'mongodb') {
+    const query = String(idOrCode).match(/^[0-9a-fA-F]{24}$/)
+      ? { _id: idOrCode }
+      : { code: String(idOrCode).toUpperCase() };
+    const existing = await Coupon.findOne(query);
+    if (!existing) return null;
+    existing.active = !existing.active;
+    await existing.save();
+    return existing.toObject();
+  }
+  const s = loadLocalStore();
+  const idx = s.coupons.findIndex(
+    (c) => c._id === idOrCode || c.code === String(idOrCode).toUpperCase()
+  );
+  if (idx === -1) return null;
+  s.coupons[idx].active = !s.coupons[idx].active;
+  saveLocalStore();
+  return s.coupons[idx];
+}
+
+async function deleteCoupon(idOrCode) {
+  if (getDbMode() === 'mongodb') {
+    const query = String(idOrCode).match(/^[0-9a-fA-F]{24}$/)
+      ? { _id: idOrCode }
+      : { code: String(idOrCode).toUpperCase() };
+    return Coupon.findOneAndDelete(query).lean();
+  }
+  const s = loadLocalStore();
+  const idx = s.coupons.findIndex(
+    (c) => c._id === idOrCode || c.code === String(idOrCode).toUpperCase()
+  );
+  if (idx === -1) return null;
+  const [removed] = s.coupons.splice(idx, 1);
+  saveLocalStore();
+  return removed;
+}
+
 async function findCouponByCode(code) {
   const normalized = String(code || '').toUpperCase().trim();
   if (!normalized) return null;
@@ -847,7 +918,12 @@ module.exports = {
   createUser,
   updateUser,
   listActiveCoupons,
+  listAllCoupons,
+  createCoupon,
+  toggleCouponActive,
+  deleteCoupon,
   findCouponByCode,
+  listAllUsersRaw,
   createOrder,
   listOrders,
   findOrderByNumber,

@@ -15,12 +15,18 @@ import {
   Plus,
   Trash2,
   Star,
+  FileSpreadsheet,
+  Printer,
+  Upload,
+  Tag,
+  Power,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { StoreAPI } from '../api/client';
 import { useSEO } from '../hooks/useSEO';
 import { rupee, formatDateTime, STATUS_COLORS } from '../utils/format';
+import { printOrderInvoice } from '../utils/invoicePrint';
 
 const ORDER_STATUSES = [
   'Awaiting Payment',
@@ -33,12 +39,34 @@ const ORDER_STATUSES = [
   'Cancelled',
 ];
 
+function compressImageToDataUrl(file, maxSize = 800) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = reject;
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 function buildWhatsAppStatusUrl(ord, stage) {
   const digits = String(ord.customer?.phone || '').replace(/\D/g, '');
   const phone = digits.length === 10 ? `91${digits}` : digits;
   const orderId = ord.orderNumber || ord.requestRef;
   const trackId = ord.trackingId || orderId;
-  const trackLink = `https://sriganeshhomefoods.in/track?id=${encodeURIComponent(trackId)}`;
+  const trackLink = `https://www.sriganeshhomefoods.in/track?id=${encodeURIComponent(trackId)}`;
 
   const messages = {
     Confirmed: [
@@ -91,13 +119,16 @@ export default function KitchenConsolePage() {
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [customOrderIds, setCustomOrderIds] = useState({});
   const [busyId, setBusyId] = useState('');
   const [lightboxImage, setLightboxImage] = useState('');
+  const [downloadingExcel, setDownloadingExcel] = useState('');
 
+  // Add Product state with direct photo upload
   const [showAddForm, setShowAddForm] = useState(false);
   const [newProd, setNewProd] = useState({
     name: '',
@@ -112,20 +143,32 @@ export default function KitchenConsolePage() {
     isBestseller: false,
   });
 
+  // Add Coupon state
+  const [newCoupon, setNewCoupon] = useState({
+    code: '',
+    description: '',
+    discountType: 'percent',
+    value: 15,
+    minOrder: 500,
+    maxDiscount: 300,
+  });
+
   const isOwner = user?.role === 'admin';
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [st, ord, prod, inq] = await Promise.all([
+      const [st, ord, prod, cpn, inq] = await Promise.all([
         StoreAPI.getKitchenStats(),
         StoreAPI.getAllOrders(),
         StoreAPI.getProducts({ includeInactive: true }),
+        StoreAPI.getAllCoupons(),
         StoreAPI.getInquiries(),
       ]);
       setStats(st);
       setOrders(ord.orders || []);
       setProducts(prod.products || []);
+      setCoupons(cpn.coupons || []);
       setInquiries(inq.inquiries || []);
     } catch (err) {
       pushToast(err.response?.data?.message || 'Unable to load kitchen console data.', 'error');
@@ -150,6 +193,23 @@ export default function KitchenConsolePage() {
       pushToast(err.response?.data?.message || 'Invalid credentials.', 'error');
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleExportExcel = async (kind) => {
+    setDownloadingExcel(kind);
+    try {
+      if (kind === 'users') {
+        await StoreAPI.downloadUsersExcel();
+        pushToast('Downloaded live Customer Credentials Excel (.xlsx)!');
+      } else {
+        await StoreAPI.downloadOrdersExcel();
+        pushToast('Downloaded live Orders Report Excel (.xlsx)!');
+      }
+    } catch {
+      pushToast('Failed to export Excel sheet.', 'error');
+    } finally {
+      setDownloadingExcel('');
     }
   };
 
@@ -187,13 +247,41 @@ export default function KitchenConsolePage() {
     }
   };
 
+  const handleProductPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      pushToast('Please select a valid image file.', 'error');
+      return;
+    }
+    try {
+      const compressed = await compressImageToDataUrl(file, 800);
+      setNewProd((prev) => ({ ...prev, image: compressed }));
+      pushToast('Product photo ready (stored permanently in MongoDB Atlas)!');
+    } catch {
+      pushToast('Could not read photo.', 'error');
+    }
+  };
+
   const handleCreateProduct = async (e) => {
     e.preventDefault();
     try {
       const res = await StoreAPI.createProduct(newProd);
       setProducts((prev) => [res.product, ...prev]);
       setShowAddForm(false);
-      pushToast(`Added "${res.product.name}" to catalog!`);
+      setNewProd({
+        name: '',
+        teluguName: '',
+        category: 'veg-pickles',
+        description: '',
+        basePrice: 220,
+        spiceLevel: 'Spicy',
+        shelfLife: '6 months',
+        image: '/images/avakaya.jpg',
+        isNonVeg: false,
+        isBestseller: false,
+      });
+      pushToast(`Added "${res.product.name}" to live catalog!`);
     } catch (err) {
       pushToast(err.response?.data?.message || 'Failed to add product.', 'error');
     }
@@ -216,6 +304,45 @@ export default function KitchenConsolePage() {
       pushToast(`Deleted ${prod.name}`, 'info');
     } catch {
       pushToast('Could not delete product.', 'error');
+    }
+  };
+
+  const handleCreateCoupon = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await StoreAPI.createCoupon(newCoupon);
+      setCoupons((prev) => [res.coupon, ...prev]);
+      setNewCoupon({
+        code: '',
+        description: '',
+        discountType: 'percent',
+        value: 15,
+        minOrder: 500,
+        maxDiscount: 300,
+      });
+      pushToast(`Promo code ${res.coupon.code} created & live!`);
+    } catch (err) {
+      pushToast(err.response?.data?.message || 'Failed to create coupon.', 'error');
+    }
+  };
+
+  const handleToggleCoupon = async (cpn) => {
+    try {
+      const res = await StoreAPI.toggleCoupon(cpn._id);
+      setCoupons((prev) => prev.map((c) => (c._id === cpn._id ? res.coupon : c)));
+      pushToast(`${res.coupon.code} is now ${res.coupon.active ? 'Active' : 'Paused'}`);
+    } catch {
+      pushToast('Could not update coupon.', 'error');
+    }
+  };
+
+  const handleDeleteCoupon = async (cpn) => {
+    try {
+      await StoreAPI.deleteCoupon(cpn._id);
+      setCoupons((prev) => prev.filter((c) => c._id !== cpn._id));
+      pushToast(`Deleted ${cpn.code}`, 'info');
+    } catch {
+      pushToast('Could not delete coupon.', 'error');
     }
   };
 
@@ -269,6 +396,7 @@ export default function KitchenConsolePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Header + One-Click Excel Downloads */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-chilli-light">
@@ -278,13 +406,33 @@ export default function KitchenConsolePage() {
             Sri Ganesh Kitchen Console
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={loadAll}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-espresso hover:bg-chilli text-white text-xs font-semibold"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh Orders
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={downloadingExcel === 'users'}
+            onClick={() => handleExportExcel('users')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-leaf hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            {downloadingExcel === 'users' ? 'Exporting...' : 'Customers Excel (.xlsx)'}
+          </button>
+          <button
+            type="button"
+            disabled={downloadingExcel === 'orders'}
+            onClick={() => handleExportExcel('orders')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-chilli hover:bg-chilli-light text-white text-xs font-bold shadow-sm"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            {downloadingExcel === 'orders' ? 'Exporting...' : 'Orders Report (.xlsx)'}
+          </button>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-espresso hover:bg-chilli text-white text-xs font-semibold"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -294,7 +442,7 @@ export default function KitchenConsolePage() {
             { label: 'Total Revenue', val: rupee(stats.totalRevenue), icon: IndianRupee },
             { label: 'Total Orders', val: stats.totalOrders, icon: ShoppingBag },
             { label: 'Menu Items', val: stats.activeProducts, icon: Package },
-            { label: 'Bulk Inquiries', val: inquiries.length, icon: MessageSquare },
+            { label: 'Active Coupons', val: coupons.filter((c) => c.active).length, icon: Tag },
           ].map(({ label, val, icon: Icon }) => (
             <div key={label} className="bg-white rounded-2xl p-5 shadow-card border border-chilli/10 flex justify-between">
               <div>
@@ -312,6 +460,7 @@ export default function KitchenConsolePage() {
         {[
           { id: 'orders', label: `Orders & Receipts (${orders.length})` },
           { id: 'products', label: `Menu Products (${products.length})` },
+          { id: 'coupons', label: `Coupon Manager (${coupons.length})` },
           { id: 'inquiries', label: `Bulk Inquiries (${inquiries.length})` },
         ].map((t) => (
           <button
@@ -378,9 +527,18 @@ export default function KitchenConsolePage() {
                     </p>
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <div className="font-display font-black text-2xl text-espresso">{rupee(ord.totalAmount)}</div>
-                    <div className="text-xs text-cocoa">{ord.paymentStatus}</div>
+                  <div className="flex items-start gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => printOrderInvoice(ord)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-cream hover:bg-cream-deep border border-chilli/20 text-xs font-bold text-espresso"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-chilli" /> Invoice PDF
+                    </button>
+                    <div className="text-right">
+                      <div className="font-display font-black text-2xl text-espresso">{rupee(ord.totalAmount)}</div>
+                      <div className="text-xs text-cocoa">{ord.paymentStatus}</div>
+                    </div>
                   </div>
                 </div>
 
@@ -404,7 +562,7 @@ export default function KitchenConsolePage() {
                           </div>
                         </button>
                         <div className="text-xs">
-                          <div className="font-bold text-espresso">Payment Receipt Uploaded</div>
+                          <div className="font-bold text-espresso">Payment Receipt (MongoDB Permanent)</div>
                           {ord.paymentReceipt.utrNumber && (
                             <div className="font-mono text-cocoa">UTR: {ord.paymentReceipt.utrNumber}</div>
                           )}
@@ -494,7 +652,6 @@ export default function KitchenConsolePage() {
                       </button>
                     )}
 
-                    {/* WhatsApp Message Customer with Current Status (3-5 days confirmation / preparation / dispatch) */}
                     {isConfirmedOrBeyond && (
                       <a
                         href={buildWhatsAppStatusUrl(ord, ord.orderStatus)}
@@ -526,24 +683,60 @@ export default function KitchenConsolePage() {
         </div>
       )}
 
-      {/* PRODUCTS TAB */}
+      {/* PRODUCTS TAB (WITH DIRECT PHOTO UPLOAD) */}
       {tab === 'products' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <button
             type="button"
             onClick={() => setShowAddForm(!showAddForm)}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-chilli text-white text-sm font-semibold"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-chilli hover:bg-chilli-light text-white text-sm font-semibold"
           >
-            <Plus className="w-4 h-4" /> {showAddForm ? 'Close' : 'Add Product'}
+            <Plus className="w-4 h-4" /> {showAddForm ? 'Close Form' : 'Add New Pickle / Snack'}
           </button>
 
           {showAddForm && (
-            <form onSubmit={handleCreateProduct} className="bg-white rounded-3xl p-6 shadow-card border border-chilli/15 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <input required placeholder="Product Name" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} className="px-3 py-2 rounded-xl bg-cream border text-sm" />
-              <input placeholder="Telugu Name" value={newProd.teluguName} onChange={(e) => setNewProd({ ...newProd, teluguName: e.target.value })} className="px-3 py-2 rounded-xl bg-cream border text-sm" />
-              <input type="number" required placeholder="250g Price" value={newProd.basePrice} onChange={(e) => setNewProd({ ...newProd, basePrice: Number(e.target.value) })} className="px-3 py-2 rounded-xl bg-cream border text-sm" />
-              <textarea required rows={2} placeholder="Description" value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} className="sm:col-span-3 px-3 py-2 rounded-xl bg-cream border text-sm" />
-              <button type="submit" className="px-6 py-2.5 rounded-full bg-leaf text-white font-semibold text-sm">Save Product</button>
+            <form onSubmit={handleCreateProduct} className="bg-white rounded-3xl p-6 shadow-warm border border-chilli/20 space-y-4">
+              <h3 className="font-display text-xl font-bold text-espresso">Add New Product (Direct Photo Upload)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <input required placeholder="Product Name *" value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm" />
+                <input placeholder="Telugu Name (e.g. మాగాయ)" value={newProd.teluguName} onChange={(e) => setNewProd({ ...newProd, teluguName: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm" />
+                <select value={newProd.category} onChange={(e) => setNewProd({ ...newProd, category: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm">
+                  <option value="veg-pickles">Veg Pickles</option>
+                  <option value="nonveg-pickles">Non-Veg Pickles</option>
+                  <option value="snacks">Traditional Snacks</option>
+                  <option value="podis">Podis &amp; Vadiyalu</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                <input type="number" required min={50} placeholder="250g Price (₹) *" value={newProd.basePrice} onChange={(e) => setNewProd({ ...newProd, basePrice: Number(e.target.value) })} className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm" />
+                <select value={newProd.spiceLevel} onChange={(e) => setNewProd({ ...newProd, spiceLevel: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm">
+                  <option>Mild</option>
+                  <option>Medium</option>
+                  <option>Spicy</option>
+                  <option>Fiery</option>
+                </select>
+                <label className="cursor-pointer flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-turmeric-soft/60 border border-turmeric text-xs font-bold text-espresso">
+                  <Upload className="w-4 h-4 text-chilli" />
+                  <span>Upload Photo from Phone / PC</span>
+                  <input type="file" accept="image/*" onChange={handleProductPhotoUpload} className="hidden" />
+                </label>
+              </div>
+              {newProd.image && (
+                <div className="flex items-center gap-3">
+                  <img src={newProd.image} alt="Preview" className="w-20 h-20 rounded-2xl object-cover border border-chilli/20" />
+                  <span className="text-xs text-cocoa">
+                    {newProd.image.startsWith('data:image/')
+                      ? 'Custom photo ready (saved permanently in MongoDB Atlas)'
+                      : 'Default gallery image selected'}
+                  </span>
+                </div>
+              )}
+              <textarea required rows={2} placeholder="Product Description *" value={newProd.description} onChange={(e) => setNewProd({ ...newProd, description: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm" />
+              <div className="flex flex-wrap items-center gap-6 text-sm">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={newProd.isNonVeg} onChange={(e) => setNewProd({ ...newProd, isNonVeg: e.target.checked })} /> Non-Veg</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={newProd.isBestseller} onChange={(e) => setNewProd({ ...newProd, isBestseller: e.target.checked })} /> Bestseller</label>
+                <button type="submit" className="ml-auto px-6 py-2.5 rounded-full bg-leaf hover:bg-emerald-800 text-white font-bold text-sm">Save to Live Catalog</button>
+              </div>
             </form>
           )}
 
@@ -562,6 +755,116 @@ export default function KitchenConsolePage() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* COUPON MANAGER TAB */}
+      {tab === 'coupons' && (
+        <div className="space-y-6">
+          <form onSubmit={handleCreateCoupon} className="bg-white rounded-3xl p-6 shadow-card border border-chilli/15 space-y-4">
+            <h3 className="font-display text-xl font-bold text-espresso flex items-center gap-2">
+              <Tag className="w-5 h-5 text-chilli" /> Create Festival Promo Code
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <input
+                required
+                placeholder="Code (e.g. SANKRANTI20)"
+                value={newCoupon.code}
+                onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase().replace(/\s+/g, '') })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm font-mono uppercase"
+              />
+              <select
+                value={newCoupon.discountType}
+                onChange={(e) => setNewCoupon({ ...newCoupon, discountType: e.target.value })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              >
+                <option value="percent">Percentage Off (%)</option>
+                <option value="flat">Flat Amount Off (₹)</option>
+              </select>
+              <input
+                type="number"
+                required
+                min={1}
+                placeholder="Value (e.g. 20 or 150)"
+                value={newCoupon.value}
+                onChange={(e) => setNewCoupon({ ...newCoupon, value: Number(e.target.value) })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <input
+                type="number"
+                min={0}
+                placeholder="Min Order (₹)"
+                value={newCoupon.minOrder}
+                onChange={(e) => setNewCoupon({ ...newCoupon, minOrder: Number(e.target.value) })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+              <input
+                type="number"
+                min={0}
+                placeholder="Max Discount Cap (₹)"
+                value={newCoupon.maxDiscount}
+                onChange={(e) => setNewCoupon({ ...newCoupon, maxDiscount: Number(e.target.value) })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+              <input
+                required
+                placeholder="Description (e.g. Sankranti 20% Off)"
+                value={newCoupon.description}
+                onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
+                className="px-3.5 py-2.5 rounded-xl bg-cream/60 border border-chilli/20 text-sm"
+              />
+            </div>
+            <button type="submit" className="px-6 py-2.5 rounded-full bg-chilli hover:bg-chilli-light text-white font-bold text-sm">
+              + Create &amp; Publish Coupon
+            </button>
+          </form>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {coupons.map((cpn) => (
+              <div
+                key={cpn._id}
+                className={`bg-white rounded-2xl p-5 shadow-card border flex flex-col justify-between gap-3 ${
+                  cpn.active ? 'border-emerald-200' : 'border-chilli/10 opacity-70'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-black text-lg text-chilli">{cpn.code}</span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        cpn.active ? 'bg-emerald-50 text-leaf' : 'bg-cream text-cocoa'
+                      }`}
+                    >
+                      {cpn.active ? 'Active' : 'Paused'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-cocoa mt-1">{cpn.description}</p>
+                  <p className="text-xs font-semibold text-espresso mt-2">
+                    {cpn.discountType === 'percent' ? `${cpn.value}% OFF (max ${rupee(cpn.maxDiscount)})` : `Flat ${rupee(cpn.value)} OFF`} · Min {rupee(cpn.minOrder)}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-cream-deep">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCoupon(cpn)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-espresso hover:text-chilli"
+                  >
+                    <Power className="w-3.5 h-3.5" /> {cpn.active ? 'Pause' : 'Activate'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCoupon(cpn)}
+                    className="text-cocoa hover:text-red-700"
+                    title="Delete coupon"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))}

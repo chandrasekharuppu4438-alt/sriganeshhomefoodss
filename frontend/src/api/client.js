@@ -43,6 +43,10 @@ export const StoreAPI = {
   toggleWishlist: (slug) => api.post(`/auth/wishlist/${slug}`).then((r) => r.data),
 
   getCoupons: () => api.get('/coupons').then((r) => r.data),
+  getAllCoupons: () => api.get('/coupons/all').then((r) => r.data),
+  createCoupon: (payload) => api.post('/coupons', payload).then((r) => r.data),
+  toggleCoupon: (id) => api.patch(`/coupons/${encodeURIComponent(id)}/toggle`).then((r) => r.data),
+  deleteCoupon: (id) => api.delete(`/coupons/${encodeURIComponent(id)}`).then((r) => r.data),
   validateCoupon: (code, subtotal) => api.post('/coupons/validate', { code, subtotal }).then((r) => r.data),
 
   createOrder: (payload) => api.post('/orders', payload).then((r) => r.data),
@@ -67,4 +71,22 @@ export const StoreAPI = {
   getInquiries: () => api.get('/inquiries').then((r) => r.data),
   updateInquiry: (id, status) => api.patch(`/inquiries/${id}`, { status }).then((r) => r.data),
   getKitchenStats: () => api.get('/admin/stats').then((r) => r.data),
+  downloadUsersExcel: async () => {
+    const res = await api.get('/admin/export/users', { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Sri_Ganesh_Users_Credentials.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  downloadOrdersExcel: async () => {
+    const res = await api.get('/admin/export/orders', { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Sri_Ganesh_Orders_Report.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };

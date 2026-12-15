@@ -209,15 +209,22 @@ router.post('/:idOrRef/receipt', orderLimiter, async (req, res, next) => {
       return res.status(400).json({ message: 'Receipt image is too large (max 8 MB).' });
     }
 
-    if (!fs.existsSync(RECEIPTS_DIR)) {
-      fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
+    // Persist receipt screenshot directly in MongoDB (survives Render restarts/redeploys!)
+    // Also save local copy when running in dev mode for convenience
+    if (process.env.NODE_ENV !== 'production') {
+      try {
+        if (!fs.existsSync(RECEIPTS_DIR)) {
+          fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
+        }
+        const safeRef = String(req.params.idOrRef).replace(/[^a-zA-Z0-9_-]/g, '');
+        const fileName = `receipt-${safeRef}-${Date.now()}.${ext}`;
+        fs.writeFileSync(path.join(RECEIPTS_DIR, fileName), buffer);
+      } catch {
+        // non-fatal on ephemeral filesystems
+      }
     }
 
-    const safeRef = String(req.params.idOrRef).replace(/[^a-zA-Z0-9_-]/g, '');
-    const fileName = `receipt-${safeRef}-${Date.now()}.${ext}`;
-    fs.writeFileSync(path.join(RECEIPTS_DIR, fileName), buffer);
-
-    const imageUrl = `/uploads/receipts/${fileName}`;
+    const imageUrl = imageData;
     const updated = await store.submitOrderReceipt(req.params.idOrRef, {
       imageUrl,
       utrNumber: (utrNumber || '').trim(),

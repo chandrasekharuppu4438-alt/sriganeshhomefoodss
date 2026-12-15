@@ -10,6 +10,8 @@ import {
   ChevronLeft,
   CheckCircle2,
   Send,
+  Truck,
+  MapPin,
 } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import { useCart } from '../context/CartContext';
@@ -17,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ProductCard from '../components/ProductCard';
 import { rupee, formatDate, SPICE_STYLES } from '../utils/format';
+import { estimateDeliveryByPincode } from '../utils/pincodeEstimator';
 import { useSEO } from '../hooks/useSEO';
 
 export default function ProductDetailPage() {
@@ -32,6 +35,8 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
+  const [pincode, setPincode] = useState('');
+  const [pinResult, setPinResult] = useState(null);
 
   const [revForm, setRevForm] = useState({
     authorName: '',
@@ -289,6 +294,48 @@ export default function ProductDetailPage() {
             <div className="flex items-center gap-2 text-xs text-cocoa pt-2 border-t border-cream-deep">
               <ShieldCheck className="w-4 h-4 text-leaf shrink-0" />
               <span>{product.batchNote || 'Prepared fresh in small batches in Koppuravuru, Andhra Pradesh.'}</span>
+            </div>
+
+            {/* Pincode Delivery Estimator */}
+            <div className="pt-3 border-t border-cream-deep space-y-2">
+              <label className="text-xs font-bold text-espresso flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-chilli" /> Check Delivery Time by PIN Code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit PIN (e.g. 500033)"
+                  className="flex-1 px-3.5 py-2 rounded-xl bg-cream/60 border border-chilli/20 text-xs font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPinResult(estimateDeliveryByPincode(pincode))}
+                  className="px-4 py-2 rounded-xl bg-espresso hover:bg-chilli text-white text-xs font-bold transition-colors"
+                >
+                  Check
+                </button>
+              </div>
+              {pinResult && (
+                <div
+                  className={`p-3 rounded-xl text-xs border ${
+                    pinResult.valid
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  {pinResult.valid ? (
+                    <div className="space-y-0.5">
+                      <div className="font-bold flex items-center gap-1.5 text-leaf">
+                        <Truck className="w-3.5 h-3.5" /> Estimated Delivery: {pinResult.days} ({pinResult.zone})
+                      </div>
+                      <p className="text-emerald-900/85">{pinResult.note}</p>
+                    </div>
+                  ) : (
+                    <span>{pinResult.message}</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

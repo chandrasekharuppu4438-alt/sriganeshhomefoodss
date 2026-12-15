@@ -53,6 +53,7 @@ router.get('/sitemap.xml', async (_req, res, next) => {
     const urls = [
       { loc: `${SITE_URL}/`, lastmod: today, changefreq: 'daily', priority: '1.0' },
       { loc: `${SITE_URL}/shop`, lastmod: today, changefreq: 'daily', priority: '0.95' },
+      { loc: `${SITE_URL}/combos`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
       { loc: `${SITE_URL}/track`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
       ...categories.map((c) => ({
         loc: `${SITE_URL}/shop?category=${encodeURIComponent(c.slug)}`,

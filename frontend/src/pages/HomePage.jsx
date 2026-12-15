@@ -17,6 +17,7 @@ import {
 import { StoreAPI } from '../api/client';
 import ProductCard from '../components/ProductCard';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useSEO } from '../hooks/useSEO';
 
 const FAQS = [
@@ -50,6 +51,7 @@ export default function HomePage() {
     path: '/',
   });
   const { pushToast } = useToast();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -134,11 +136,12 @@ export default function HomePage() {
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-turmeric/20 border border-turmeric/40 text-turmeric text-xs font-bold uppercase tracking-widest">
                 <Sparkles className="w-3.5 h-3.5" />
-                Koppuravuru Heritage Kitchen · Since Generations
+                {t('heroBadge')}
               </div>
 
               <h1 className="font-display text-4xl sm:text-6xl lg:text-[4.2rem] font-black leading-[1.04] tracking-tight">
-                Homemade Andhra <span className="italic text-turmeric">pickles</span>, snacks &amp; podis
+                {t('heroTitle1')} <span className="italic text-turmeric">{t('heroTitleEm')}</span>
+                {t('heroTitle2')}
               </h1>
 
               <p className="font-telugu text-xl sm:text-2xl text-turmeric-soft">
@@ -146,7 +149,7 @@ export default function HomePage() {
               </p>
 
               <p className="text-base sm:text-lg text-cream/85 max-w-xl leading-relaxed">
-                Small-batch veg &amp; non-veg pickles sun-cured with Guntur chillies, stone-ground spices and pure cold-pressed oils. Freshly packed and shipped across India.
+                {t('heroLead')}
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -154,8 +157,14 @@ export default function HomePage() {
                   to="/shop"
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-turmeric hover:bg-amber-400 text-espresso font-bold text-sm sm:text-base shadow-lg transition-all hover:-translate-y-0.5"
                 >
-                  Explore Full Menu
+                  {t('ctaMenu')}
                   <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/combos"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-turmeric/50 text-white font-semibold text-sm sm:text-base shadow-lg transition-all hover:-translate-y-0.5"
+                >
+                  🎁 {t('ctaCombos')}
                 </Link>
                 <a
                   href="https://wa.me/919948724440?text=Namaskaram%20Sri%20Ganesh%20Home%20Foods%2C%20I%20would%20like%20to%20place%20an%20order."
@@ -164,7 +173,7 @@ export default function HomePage() {
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1fa855] hover:bg-[#19934a] text-white font-semibold text-sm sm:text-base shadow-lg transition-all hover:-translate-y-0.5"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  Order on WhatsApp
+                  {t('ctaWa')}
                 </a>
               </div>
 

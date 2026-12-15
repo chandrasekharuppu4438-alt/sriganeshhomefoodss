@@ -12,10 +12,12 @@ import {
   Copy,
   Check,
   Upload,
+  Printer,
 } from 'lucide-react';
 import { StoreAPI } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { rupee, formatDateTime, STATUS_COLORS } from '../utils/format';
+import { printOrderInvoice } from '../utils/invoicePrint';
 import { useSEO } from '../hooks/useSEO';
 
 const STEPS = [
@@ -286,7 +288,7 @@ export default function TrackOrderPage() {
                 Ref: {order.requestRef} · Placed on {formatDateTime(order.createdAt)}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`px-4 py-1.5 rounded-full border text-xs font-bold ${
                   STATUS_COLORS[order.orderStatus] || 'bg-cream text-espresso'
@@ -295,6 +297,13 @@ export default function TrackOrderPage() {
                 {order.orderStatus}
               </span>
               <span className="font-display text-2xl font-black text-espresso">{rupee(order.totalAmount)}</span>
+              <button
+                type="button"
+                onClick={() => printOrderInvoice(order)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-espresso hover:bg-chilli text-white text-xs font-semibold transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 text-turmeric" /> Invoice PDF
+              </button>
             </div>
           </div>
 

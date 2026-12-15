@@ -9,13 +9,17 @@ import {
   Truck,
   Heart,
   LogOut,
+  Gift,
+  Languages,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Navbar() {
   const { itemCount, pendingOrder, setDrawerOpen } = useCart();
   const { user, logout } = useAuth();
+  const { lang, toggleLang, t } = useLanguage();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -78,21 +82,28 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-7" aria-label="Main Navigation">
+            <nav className="hidden lg:flex items-center gap-6" aria-label="Main Navigation">
               <NavLink to="/" end className={navCls}>
-                Home
+                {t('navHome')}
               </NavLink>
               <NavLink to="/shop" className={navCls}>
-                Shop Menu
+                {t('navShop')}
+              </NavLink>
+              <NavLink
+                to="/combos"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-chilli hover:text-chilli-light transition-colors"
+              >
+                <Gift className="w-3.5 h-3.5 text-turmeric" />
+                {t('navCombos')}
               </NavLink>
               <NavLink to="/shop?category=veg-pickles" className="text-sm font-medium text-espresso/85 hover:text-chilli transition-colors">
-                Veg Pickles
+                {t('navVeg')}
               </NavLink>
               <NavLink to="/shop?category=nonveg-pickles" className="text-sm font-medium text-espresso/85 hover:text-chilli transition-colors">
-                Non-Veg
+                {t('navNonVeg')}
               </NavLink>
               <NavLink to="/track" className={navCls}>
-                Track Order
+                {t('navTrack')}
               </NavLink>
             </nav>
 
@@ -108,6 +119,17 @@ export default function Navbar() {
                   className="pl-9 pr-3 py-1.5 w-44 xl:w-56 rounded-full bg-white border border-chilli/15 text-sm placeholder:text-cocoa/60 focus:outline-none focus:ring-2 focus:ring-turmeric"
                 />
               </form>
+
+              {/* Telugu / English Toggle */}
+              <button
+                type="button"
+                onClick={toggleLang}
+                title="Switch Language (English / తెలుగు)"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-chilli/20 hover:border-chilli text-xs font-bold text-chilli transition-colors"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                <span>{lang === 'en' ? 'తెలుగు' : 'EN'}</span>
+              </button>
 
               {user ? (
                 <div className="hidden sm:flex items-center gap-2">
@@ -185,10 +207,13 @@ export default function Navbar() {
             </form>
             <div className="grid grid-cols-2 gap-2 text-sm font-medium">
               <Link to="/" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10">
-                Home
+                {t('navHome')}
               </Link>
               <Link to="/shop" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10">
-                Full Menu
+                {t('navShop')}
+              </Link>
+              <Link to="/combos" onClick={() => setMobileOpen(false)} className="col-span-2 px-3 py-2 rounded-xl bg-turmeric-soft/60 border border-turmeric text-espresso font-semibold flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-chilli" /> {t('navCombos')} (12%–15% OFF)
               </Link>
               <Link to="/track" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-xl bg-white border border-chilli/10 flex items-center gap-1.5">
                 <Truck className="w-4 h-4 text-chilli" /> Track Order

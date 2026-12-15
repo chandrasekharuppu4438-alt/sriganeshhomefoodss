@@ -90,11 +90,11 @@ const helmetMiddleware = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-      imgSrc: ["'self'", 'data:', 'blob:'],
-      connectSrc: ["'self'", 'https://wa.me'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://www.google-analytics.com', 'https://www.facebook.com'],
+      connectSrc: ["'self'", 'https://wa.me', 'https://www.google-analytics.com', 'https://analytics.google.com'],
       frameAncestors: ["'none'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
@@ -135,8 +135,12 @@ const SQL_CMD_REGEX = /(\bunion\s+all\s+select\b|\bunion\s+select\b|\bdrop\s+tab
 function inspectValue(val, keyName = '', depth = 0) {
   if (depth > 8 || val === null || val === undefined) return null;
 
-  // Skip base64 receipt image binary string (strictly validated in orders.js)
-  if (keyName === 'imageData' && typeof val === 'string' && val.startsWith('data:image/')) {
+  // Skip validated base64 image payloads (receipt screenshots & admin product photos)
+  if (
+    (keyName === 'imageData' || keyName === 'image') &&
+    typeof val === 'string' &&
+    val.startsWith('data:image/')
+  ) {
     return null;
   }
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useToast } from './ToastContext';
+import { trackAddToCart } from '../utils/analytics';
 
 const CartContext = createContext(null);
 const CART_KEY = 'sghf_mern_cart_v2';
@@ -72,6 +73,7 @@ export function CartProvider({ children }) {
         },
       ];
     });
+    trackAddToCart(product, variant, qty);
     pushToast(`Added ${product.name} (${variant.size}) to cart`);
   };
 

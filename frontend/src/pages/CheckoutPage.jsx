@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext';
 import { StoreAPI } from '../api/client';
 import { rupee } from '../utils/format';
 import WhatsAppPaymentFlow from '../components/WhatsAppPaymentFlow';
+import { trackOrderRequest } from '../utils/analytics';
 import { useSEO } from '../hooks/useSEO';
 
 export default function CheckoutPage() {
@@ -106,6 +107,7 @@ export default function CheckoutPage() {
       });
 
       const createdOrder = res.order;
+      trackOrderRequest(createdOrder);
       setPendingOrder(createdOrder);
       clearCart();
       pushToast(`Order request ${createdOrder.requestRef} created! Opening WhatsApp...`);
