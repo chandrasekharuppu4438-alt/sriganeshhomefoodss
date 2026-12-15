@@ -1,0 +1,11 @@
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+frontend/dist/
+backend/.env
+backend/data/store.json
+backend/logs/
+backend/database/
+backend/public/uploads/
+.DS_Store
+Thumbs.db
