@@ -58,23 +58,33 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5000',
+  'https://sriganeshhomefoods.in',
+  'https://www.sriganeshhomefoods.in',
+  'https://sriganeshhomefoodss.onrender.com',
   ...expandedClientUrls,
   process.env.RENDER_EXTERNAL_URL,
 ].filter(Boolean);
 
-app.use(
-  cors({
+app.use((req, res, next) => {
+  const host = req.headers.host;
+  const sameOriginHttps = host ? `https://${host}` : '';
+  const sameOriginHttp = host ? `http://${host}` : '';
+  return cors({
     origin: (origin, cb) => {
-      // Allow same-origin requests, Render health checks, and whitelisted origins
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        origin === sameOriginHttps ||
+        origin === sameOriginHttp ||
+        allowedOrigins.includes(origin)
+      ) {
         return cb(null, true);
       }
       return cb(new Error('CORS policy: Origin not permitted by Sri Ganesh Security Shield.'));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  })
-);
+  })(req, res, next);
+});
 
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
