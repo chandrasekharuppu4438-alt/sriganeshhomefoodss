@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const store = require('../services/dataStore');
 const { protect, optionalAuth, adminOnly } = require('../middleware/auth');
@@ -129,8 +130,12 @@ router.post('/', orderLimiter, optionalAuth, async (req, res, next) => {
     const totalAmount = Math.max(0, subtotal - discount + shippingCharge);
 
     const existingOrders = await store.listOrders();
-    const seq = 1001 + existingOrders.length;
-    const requestRef = `REQ-${seq}`;
+    const maxSeq = existingOrders.reduce((max, o) => {
+      const m = String(o.requestRef || '').match(/^REQ-(\d+)/i);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 1000);
+    const randTag = crypto.randomBytes(2).toString('hex').toUpperCase();
+    const requestRef = `REQ-${maxSeq + 1}-${randTag}`;
 
     const orderPayload = {
       requestRef,
@@ -303,8 +308,11 @@ router.post('/:id/verify-payment', protect, adminOnly, async (req, res, next) =>
     if (!existing) return res.status(404).json({ message: 'Order not found.' });
 
     const allOrders = await store.listOrders();
-    const verifiedCount = allOrders.filter((o) => o.orderNumber).length;
-    const defaultOrderId = `SGHF-${new Date().getFullYear()}-${1001 + verifiedCount}`;
+    const maxOrderSeq = allOrders.reduce((max, o) => {
+      const m = String(o.orderNumber || '').match(/(\d+)$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 1000);
+    const defaultOrderId = `SGHF-${new Date().getFullYear()}-${maxOrderSeq + 1}`;
     const ownerOrderId = (req.body.ownerOrderId || existing.orderNumber || defaultOrderId).trim().toUpperCase();
     const trackingId =
       existing.trackingId ||
