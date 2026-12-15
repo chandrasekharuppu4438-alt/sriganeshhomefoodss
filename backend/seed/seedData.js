@@ -494,14 +494,14 @@ const SEED_REVIEWS = [
 ];
 
 function buildInitialUsers() {
-  const adminHash = bcrypt.hashSync('Admin@123', 10);
+  const adminHash = bcrypt.hashSync(process.env.OWNER_PASSWORD || 'ChangeMe@2026', 10);
   const customerHash = bcrypt.hashSync('Customer@123', 10);
 
   return [
     {
       _id: 'user-admin-1',
-      name: 'Sri Ganesh Kitchen Admin',
-      username: 'ganeshadmin',
+      name: 'Srilatha (Sri Ganesh Owner)',
+      username: (process.env.OWNER_USERNAME || 'srilathasghf2026').toLowerCase(),
       email: 'admin@sriganeshhomefoods.in',
       phone: '9948724440',
       emailVerified: true,
